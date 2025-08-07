@@ -1,0 +1,610 @@
+-- ======================================================================
+-- Oracle 19c Database Creation Script for Visitor Management System
+--
+-- This script generates all the tables, sequences, and triggers based on
+-- the high-level data model defined in the requirements document.
+--
+-- Note: It is assumed that the Oracle user executing this script has
+-- CREATE TABLE, CREATE SEQUENCE, and CREATE TRIGGER privileges.
+-- ======================================================================
+
+-- Drop existing tables, sequences, and triggers to allow for a clean run.
+-- This section is commented out by default to prevent accidental data loss.
+-- To use, uncomment the lines below.
+--
+-- DROP TRIGGER trg_employee_id_seq;
+-- DROP TRIGGER trg_visitrequest_id_seq;
+-- DROP TRIGGER trg_visitor_id_seq;
+-- DROP TRIGGER trg_vehicledetails_id_seq;
+-- DROP TRIGGER trg_approvalhistory_id_seq;
+-- DROP TRIGGER trg_securitycheck_id_seq;
+-- DROP TRIGGER trg_escortassignment_id_seq;
+--
+-- DROP SEQUENCE seq_employee_id;
+-- DROP SEQUENCE seq_visitrequest_id;
+-- DROP SEQUENCE seq_visitor_id;
+-- DROP SEQUENCE seq_vehicledetails_id;
+-- DROP SEQUENCE seq_approvalhistory_id;
+-- DROP SEQUENCE seq_securitycheck_id;
+-- DROP SEQUENCE seq_escortassignment_id;
+--
+-- DROP TABLE ROLEPERMISSION;
+-- DROP TABLE USERROLE;
+-- DROP TABLE EMPLOYEEDEPARTMENT;
+-- DROP TABLE FACILITYADMINASSIGNMENT;
+-- DROP TABLE SECURITYCHECK;
+-- DROP TABLE APPROVALHISTORY;
+-- DROP TABLE ESCORTASSIGNMENT;
+-- DROP TABLE VEHICLEDETAILS;
+-- DROP TABLE VISITOR;
+-- DROP TABLE VISITREQUEST;
+-- DROP TABLE EMPLOYEE;
+-- DROP TABLE DEPARTMENT;
+-- DROP TABLE FACILITY;
+-- DROP TABLE ROLE;
+-- DROP TABLE PERMISSION;
+
+
+-- ======================================================================
+-- Table Creation
+-- ======================================================================
+
+-- Table for Facilities (e.g., location, building)
+CREATE TABLE FACILITY (
+    FacilityID   NUMBER(10) PRIMARY KEY,
+    FacilityName VARCHAR2(255) NOT NULL,
+    FacilityAddress VARCHAR2(500)
+);
+
+-- Table for Departments
+CREATE TABLE DEPARTMENT (
+    DepartmentID   NUMBER(10) PRIMARY KEY,
+    DepartmentName VARCHAR2(255) NOT NULL
+);
+
+-- Table for Employees
+-- Note: 'IsActive' is a BOOLEAN-like field, represented as NUMBER(1) in Oracle.
+CREATE TABLE EMPLOYEE (
+    SystemGeneratedEmployeeID NUMBER(10) PRIMARY KEY,
+    EmployeeID VARCHAR2(50) UNIQUE NOT NULL,
+    Name VARCHAR2(255) NOT NULL,
+    Designation VARCHAR2(255),
+    ContactInformation VARCHAR2(255),
+    AlternateContactInformation VARCHAR2(255),
+    FacilityID NUMBER(10) NOT NULL,
+    PasswordHash VARCHAR2(500),
+    IsActive NUMBER(1) DEFAULT 1 NOT NULL,
+    CONSTRAINT chk_employee_isactive CHECK (IsActive IN (0, 1)),
+    FOREIGN KEY (FacilityID) REFERENCES FACILITY(FacilityID)
+);
+
+-- Table for Visit Requests
+-- 'RequestingEmployeeSnapshot' stores a JSON snapshot of the employee's details at the time of request.
+CREATE TABLE VISITREQUEST (
+    RequestID   NUMBER(10) PRIMARY KEY,
+    RequestingEmployeeID NUMBER(10) NOT NULL,
+    RequestingEmployeeSnapshot VARCHAR2(4000) NOT NULL,
+    PurposeOfVisit VARCHAR2(500) NOT NULL,
+    DateOfVisit DATE NOT NULL,
+    TimeOfVisitStart TIMESTAMP NOT NULL,
+    TimeOfVisitEnd TIMESTAMP NOT NULL,
+    ActualExitDate DATE,
+    ActualExitTime TIMESTAMP,
+    FacilityID NUMBER(10) NOT NULL,
+    CurrentStatus VARCHAR2(50) NOT NULL,
+    LastUpdatedBy NUMBER(10),
+    LastUpdatedTimestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    EmergencyContactInfo VARCHAR2(255),
+    Remarks VARCHAR2(1000), -- New field for specific remarks
+	DEPARTMENTID   NUMBER(10) NOT NULL,
+    FOREIGN KEY (RequestingEmployeeID) REFERENCES EMPLOYEE(SystemGeneratedEmployeeID),
+    FOREIGN KEY (FacilityID) REFERENCES FACILITY(FacilityID)
+);
+
+-- Table for Visitors (can be multiple per request)
+-- 'IsIDProofProvided' and 'IsPrimaryPassPhoto' are BOOLEAN-like fields.
+CREATE TABLE VISITOR (
+    VisitorID   NUMBER(10) PRIMARY KEY,
+    VisitRequestID NUMBER(10) NOT NULL,
+    Name VARCHAR2(255) NOT NULL,
+    Gender VARCHAR2(50),
+    Address VARCHAR2(500),
+    Nationality VARCHAR2(100),
+    ContactNumber VARCHAR2(50) NOT NULL,
+    EmailAddress VARCHAR2(255),
+    Photo VARCHAR2(500), -- Reference to file storage
+    IsIDProofProvided NUMBER(1) DEFAULT 0 NOT NULL,
+    SystemGeneratedIDProofID VARCHAR2(50),
+    IDCardType VARCHAR2(100),
+    IDNumber VARCHAR2(100),
+    IDPhotoPDF VARCHAR2(500), -- Reference to file storage
+    IsPrimaryPassPhoto NUMBER(1) DEFAULT 0 NOT NULL,
+    CONSTRAINT chk_visitor_isidproof CHECK (IsIDProofProvided IN (0, 1)),
+    CONSTRAINT chk_visitor_isprimary CHECK (IsIDProofProvided IN (0, 1)),
+    FOREIGN KEY (VisitRequestID) REFERENCES VISITREQUEST(RequestID)
+);
+
+-- Table for Vehicle Details
+-- Stores information about personal, company, or taxi vehicles.
+CREATE TABLE VEHICLEDETAILS (
+    VehicleID NUMBER(10) PRIMARY KEY,
+    VisitRequestID NUMBER(10) NOT NULL,
+    VehicleType VARCHAR2(50) NOT NULL,
+    VehicleNumber VARCHAR2(100),
+    DriverName VARCHAR2(255),
+    DriverContactNumber VARCHAR2(50),
+    DrivingLicense VARCHAR2(500), -- Reference to file storage
+    VehicleRC VARCHAR2(500), -- Reference to file storage
+    OtherDocs VARCHAR2(4000),
+    CompanyDriverName VARCHAR2(255),
+    TaxiCompanyName VARCHAR2(255),
+    TaxiDriverIDProof VARCHAR2(500), -- Reference to file storage
+    TaxiDriverPhoto VARCHAR2(500), -- Reference to file storage
+    CompanyVehicleOtherDetails VARCHAR2(4000),
+    FOREIGN KEY (VisitRequestID) REFERENCES VISITREQUEST(RequestID)
+);
+
+-- Table for Escort Assignments
+CREATE TABLE ESCORTASSIGNMENT (
+    AssignmentID NUMBER(10) PRIMARY KEY,
+    VisitRequestID NUMBER(10) NOT NULL,
+    EscortEmployeeID NUMBER(10) NOT NULL,
+    FOREIGN KEY (VisitRequestID) REFERENCES VISITREQUEST(RequestID),
+    FOREIGN KEY (EscortEmployeeID) REFERENCES EMPLOYEE(SystemGeneratedEmployeeID)
+);
+
+-- Table for Approval History (Audit Trail)
+-- 'ApproverSnapshot' stores a JSON snapshot of the employee's details at the time of approval.
+CREATE TABLE APPROVALHISTORY (
+    HistoryID NUMBER(10) PRIMARY KEY,
+    VisitRequestID NUMBER(10) NOT NULL,
+    ApproverRole VARCHAR2(50) NOT NULL,
+    ApproverEmployeeID NUMBER(10) NOT NULL,
+    ApproverSnapshot VARCHAR2(4000) NULL,
+    Action VARCHAR2(50) NOT NULL,
+    Comments VARCHAR2(4000),
+    Timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    AdditionalComments VARCHAR2(4000),
+	PreviousStatus VARCHAR2(50) NULL,
+    NewStatus VARCHAR2(50) NOT NULL,
+    FOREIGN KEY (VisitRequestID) REFERENCES VISITREQUEST(RequestID),
+    FOREIGN KEY (ApproverEmployeeID) REFERENCES EMPLOYEE(SystemGeneratedEmployeeID)
+);
+
+-- Table for Security Checks
+CREATE TABLE SECURITYCHECK (
+    CheckID NUMBER(10) PRIMARY KEY,
+    VisitRequestID NUMBER(10) NOT NULL,
+    SecurityPersonnelID NUMBER(10) NOT NULL,
+    CheckType VARCHAR2(50) NOT NULL,
+    VerifiedIDProof NUMBER(1),
+    CapturedPhoto VARCHAR2(4000), -- This field might not be needed if photos are stored on the Visitor table.
+    Status VARCHAR2(50) NOT NULL,
+    Comments VARCHAR2(4000),
+    Timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT chk_securitycheck_verified CHECK (VerifiedIDProof IN (0, 1)),
+    FOREIGN KEY (VisitRequestID) REFERENCES VISITREQUEST(RequestID),
+    FOREIGN KEY (SecurityPersonnelID) REFERENCES EMPLOYEE(SystemGeneratedEmployeeID)
+);
+
+-- Table for Roles
+CREATE TABLE ROLE (
+    RoleID   NUMBER(10) PRIMARY KEY,
+    RoleName VARCHAR2(100) UNIQUE NOT NULL
+);
+
+-- Table for Permissions
+CREATE TABLE PERMISSION (
+    PermissionID NUMBER(10) PRIMARY KEY,
+    PermissionName VARCHAR2(100) UNIQUE NOT NULL
+);
+
+-- Linking table for Employee-Department relationships (for HODs)
+-- 'IsHOD' is a BOOLEAN-like field.
+CREATE TABLE EMPLOYEEDEPARTMENT (
+    EmployeeID   NUMBER(10) NOT NULL,
+    DepartmentID NUMBER(10) NOT NULL,
+    IsHOD NUMBER(1) DEFAULT 0 NOT NULL,
+    PRIMARY KEY (EmployeeID, DepartmentID),
+    CONSTRAINT chk_empdept_ishod CHECK (IsHOD IN (0, 1)),
+    FOREIGN KEY (EmployeeID) REFERENCES EMPLOYEE(SystemGeneratedEmployeeID),
+    FOREIGN KEY (DepartmentID) REFERENCES DEPARTMENT(DepartmentID)
+);
+
+-- Linking table for Facility-Admin relationships
+CREATE TABLE FACILITYADMINASSIGNMENT (
+    FacilityID   NUMBER(10) NOT NULL,
+    EmployeeID   NUMBER(10) NOT NULL,
+    PRIMARY KEY (FacilityID, EmployeeID),
+    FOREIGN KEY (FacilityID) REFERENCES FACILITY(FacilityID),
+    FOREIGN KEY (EmployeeID) REFERENCES EMPLOYEE(SystemGeneratedEmployeeID)
+);
+
+-- Linking table for User-Role relationships
+CREATE TABLE USERROLE (
+    EmployeeID NUMBER(10) NOT NULL,
+    RoleID   NUMBER(10) NOT NULL,
+    PRIMARY KEY (EmployeeID, RoleID),
+    FOREIGN KEY (EmployeeID) REFERENCES EMPLOYEE(SystemGeneratedEmployeeID),
+    FOREIGN KEY (RoleID) REFERENCES ROLE(RoleID)
+);
+
+-- Linking table for Role-Permission relationships
+CREATE TABLE ROLEPERMISSION (
+    RoleID       NUMBER(10) NOT NULL,
+    PermissionID NUMBER(10) NOT NULL,
+    PRIMARY KEY (RoleID, PermissionID),
+    FOREIGN KEY (RoleID) REFERENCES ROLE(RoleID),
+    FOREIGN KEY (PermissionID) REFERENCES PERMISSION(PermissionID)
+);
+
+CREATE TABLE TOKEN (
+    TOKEN_ID VARCHAR2(255) PRIMARY KEY,
+    EMPLOYEE_ID NUMBER(10) NOT NULL,
+    EXPIRY_DATE TIMESTAMP NOT NULL,
+    CONSTRAINT FK_TOKEN_EMPLOYEE FOREIGN KEY (EMPLOYEE_ID) REFERENCES EMPLOYEE(SYSTEMGENERATEDEMPLOYEEID)
+);
+
+-- ======================================================================
+-- Sequences for Auto-Incrementing Primary Keys
+-- ======================================================================
+
+CREATE SEQUENCE seq_employee_id START WITH 1 INCREMENT BY 1 NOCACHE;
+CREATE SEQUENCE seq_visitrequest_id START WITH 1 INCREMENT BY 1 NOCACHE;
+CREATE SEQUENCE seq_visitor_id START WITH 1 INCREMENT BY 1 NOCACHE;
+CREATE SEQUENCE seq_vehicledetails_id START WITH 1 INCREMENT BY 1 NOCACHE;
+CREATE SEQUENCE seq_approvalhistory_id START WITH 1 INCREMENT BY 1 NOCACHE;
+CREATE SEQUENCE seq_securitycheck_id START WITH 1 INCREMENT BY 1 NOCACHE;
+CREATE SEQUENCE seq_escortassignment_id START WITH 1 INCREMENT BY 1 NOCACHE;
+
+-- ======================================================================
+-- Triggers for Auto-Incrementing Primary Keys
+-- ======================================================================
+
+CREATE OR REPLACE TRIGGER trg_employee_id_seq
+BEFORE INSERT ON EMPLOYEE
+FOR EACH ROW
+BEGIN
+  :NEW.SystemGeneratedEmployeeID := seq_employee_id.NEXTVAL;
+END;
+/
+
+CREATE OR REPLACE TRIGGER trg_visitrequest_id_seq
+BEFORE INSERT ON VISITREQUEST
+FOR EACH ROW
+BEGIN
+  :NEW.RequestID := seq_visitrequest_id.NEXTVAL;
+END;
+/
+
+CREATE OR REPLACE TRIGGER trg_visitor_id_seq
+BEFORE INSERT ON VISITOR
+FOR EACH ROW
+BEGIN
+  :NEW.VisitorID := seq_visitor_id.NEXTVAL;
+END;
+/
+
+CREATE OR REPLACE TRIGGER trg_vehicledetails_id_seq
+BEFORE INSERT ON VEHICLEDETAILS
+FOR EACH ROW
+BEGIN
+  :NEW.VehicleID := seq_vehicledetails_id.NEXTVAL;
+END;
+/
+
+CREATE OR REPLACE TRIGGER trg_approvalhistory_id_seq
+BEFORE INSERT ON APPROVALHISTORY
+FOR EACH ROW
+BEGIN
+  :NEW.HistoryID := seq_approvalhistory_id.NEXTVAL;
+END;
+/
+
+CREATE OR REPLACE TRIGGER trg_securitycheck_id_seq
+BEFORE INSERT ON SECURITYCHECK
+FOR EACH ROW
+BEGIN
+  :NEW.CheckID := seq_securitycheck_id.NEXTVAL;
+END;
+/
+
+CREATE OR REPLACE TRIGGER trg_escortassignment_id_seq
+BEFORE INSERT ON ESCORTASSIGNMENT
+FOR EACH ROW
+BEGIN
+  :NEW.AssignmentID := seq_escortassignment_id.NEXTVAL;
+END;
+/
+
+-- ======================================================================
+-- Index Creation for Foreign Keys (for performance)
+-- ======================================================================
+
+CREATE INDEX idx_emp_facility ON EMPLOYEE (FacilityID);
+CREATE INDEX idx_visitreq_emp ON VISITREQUEST (RequestingEmployeeID);
+CREATE INDEX idx_visitreq_facility ON VISITREQUEST (FacilityID);
+CREATE INDEX idx_visitor_visitreq ON VISITOR (VisitRequestID);
+CREATE INDEX idx_vehicledtls_visitreq ON VEHICLEDETAILS (VisitRequestID);
+CREATE INDEX idx_escort_visitreq ON ESCORTASSIGNMENT (VisitRequestID);
+CREATE INDEX idx_escort_emp ON ESCORTASSIGNMENT (EscortEmployeeID);
+CREATE INDEX idx_apprhist_visitreq ON APPROVALHISTORY (VisitRequestID);
+CREATE INDEX idx_apprhist_emp ON APPROVALHISTORY (ApproverEmployeeID);
+CREATE INDEX idx_seccheck_visitreq ON SECURITYCHECK (VisitRequestID);
+CREATE INDEX idx_seccheck_emp ON SECURITYCHECK (SecurityPersonnelID);
+CREATE INDEX idx_empdept_emp ON EMPLOYEEDEPARTMENT (EmployeeID);
+CREATE INDEX idx_empdept_dept ON EMPLOYEEDEPARTMENT (DepartmentID);
+CREATE INDEX idx_facadmin_fac ON FACILITYADMINASSIGNMENT (FacilityID);
+CREATE INDEX idx_facadmin_emp ON FACILITYADMINASSIGNMENT (EmployeeID);
+CREATE INDEX idx_userrole_emp ON USERROLE (EmployeeID);
+CREATE INDEX idx_userrole_role ON USERROLE (RoleID);
+CREATE INDEX idx_roleperm_role ON ROLEPERMISSION (RoleID);
+CREATE INDEX idx_roleperm_perm ON ROLEPERMISSION (PermissionID);
+
+
+
+-- Default Database
+
+-- ======================================================================
+-- RBAC Setup: Roles and Permissions
+-- ======================================================================
+-- 1. Insert all defined Roles
+-- Note: Re-using and extending the provided RoleIDs.
+INSERT INTO ROLE (RoleID, RoleName) VALUES (1, 'Employee');
+INSERT INTO ROLE (RoleID, RoleName) VALUES (2, 'HOD');
+INSERT INTO ROLE (RoleID, RoleName) VALUES (3, 'Facility Admin');
+INSERT INTO ROLE (RoleID, RoleName) VALUES (4, 'Security Desk 1'); -- Renamed from 'Security'
+INSERT INTO ROLE (RoleID, RoleName) VALUES (5, 'Security Desk 2');
+INSERT INTO ROLE (RoleID, RoleName) VALUES (6, 'Super Administrator');
+INSERT INTO ROLE (RoleID, RoleName) VALUES (7, 'Facility-based Application Administrator');
+
+-- 2. Insert all granular Permissions
+-- Note: Using sequential PermissionIDs.
+INSERT INTO PERMISSION (PermissionID, PermissionName) VALUES (1, 'CREATE_VISIT_REQUEST');
+INSERT INTO PERMISSION (PermissionID, PermissionName) VALUES (2, 'VIEW_OWN_VISIT_REQUESTS');
+INSERT INTO PERMISSION (PermissionID, PermissionName) VALUES (3, 'RESUBMIT_VISIT_REQUEST');
+INSERT INTO PERMISSION (PermissionID, PermissionName) VALUES (4, 'CANCEL_OWN_VISIT_REQUEST');
+INSERT INTO PERMISSION (PermissionID, PermissionName) VALUES (5, 'VIEW_APPROVAL_HISTORY'); -- General view
+INSERT INTO PERMISSION (PermissionID, PermissionName) VALUES (6, 'VIEW_SECURITY_CHECK_STATUS'); -- General view
+
+INSERT INTO PERMISSION (PermissionID, PermissionName) VALUES (7, 'APPROVE_VISIT_REQUEST');
+INSERT INTO PERMISSION (PermissionID, PermissionName) VALUES (8, 'REJECT_VISIT_REQUEST');
+INSERT INTO PERMISSION (PermissionID, PermissionName) VALUES (9, 'RETURN_VISIT_REQUEST_FOR_CLARIFICATION');
+INSERT INTO PERMISSION (PermissionID, PermissionName) VALUES (10, 'VIEW_DEPARTMENT_VISIT_REQUESTS');
+
+INSERT INTO PERMISSION (PermissionID, PermissionName) VALUES (11, 'VIEW_FACILITY_VISIT_REQUESTS');
+INSERT INTO PERMISSION (PermissionID, PermissionName) VALUES (12, 'MANAGE_FACILITY_EMPLOYEES'); -- Restricted CRUD for employees within facility
+INSERT INTO PERMISSION (PermissionID, PermissionName) VALUES (13, 'MANAGE_ESCORT_ASSIGNMENTS'); -- Restricted to facility
+
+INSERT INTO PERMISSION (PermissionID, PermissionName) VALUES (14, 'PERFORM_INITIAL_SECURITY_CHECK');
+INSERT INTO PERMISSION (PermissionID, PermissionName) VALUES (15, 'CHECK_IN_VISITOR');
+INSERT INTO PERMISSION (PermissionID, PermissionName) VALUES (16, 'CHECK_OUT_VISITOR');
+INSERT INTO PERMISSION (PermissionID, PermissionName) VALUES (17, 'RECORD_NO_SHOW');
+INSERT INTO PERMISSION (PermissionID, PermissionName) VALUES (18, 'MANAGE_SECURITY_CHECKS'); -- For detailed security check records
+INSERT INTO PERMISSION (PermissionID, PermissionName) VALUES (19, 'MANAGE_VEHICLE_DETAILS');
+INSERT INTO PERMISSION (PermissionID, PermissionName) VALUES (20, 'VIEW_SECURITY_LOGS');
+
+INSERT INTO PERMISSION (PermissionID, PermissionName) VALUES (21, 'PERFORM_FINAL_SECURITY_APPROVAL'); -- Security Desk 2 specific
+
+INSERT INTO PERMISSION (PermissionID, PermissionName) VALUES (22, 'VIEW_ALL_SYSTEM_DATA'); -- Super Admin
+INSERT INTO PERMISSION (PermissionID, PermissionName) VALUES (23, 'MANAGE_USERS_AND_ROLES');
+INSERT INTO PERMISSION (PermissionID, PermissionName) VALUES (24, 'MANAGE_ALL_EMPLOYEES'); -- Global CRUD for employees
+INSERT INTO PERMISSION (PermissionID, PermissionName) VALUES (25, 'MANAGE_ALL_FACILITIES'); -- Global CRUD for facilities
+INSERT INTO PERMISSION (PermissionID, PermissionName) VALUES (26, 'MANAGE_DEPARTMENTS');
+INSERT INTO PERMISSION (PermissionID, PermissionName) VALUES (27, 'OVERRIDE_VISIT_STATUS'); -- Global override
+
+INSERT INTO PERMISSION (PermissionID, PermissionName) VALUES (28, 'MANAGE_FACILITY_DATA'); -- For Facility-based App Admin (e.g., specific facility employees, requests)
+
+
+-- 3. Map Permissions to Roles (ROLEPERMISSION)
+-- Employee (RoleID: 1)
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (1, 1);  -- CREATE_VISIT_REQUEST
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (1, 2);  -- VIEW_OWN_VISIT_REQUESTS
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (1, 3);  -- RESUBMIT_VISIT_REQUEST
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (1, 4);  -- CANCEL_OWN_VISIT_REQUEST
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (1, 5);  -- VIEW_APPROVAL_HISTORY
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (1, 6);  -- VIEW_SECURITY_CHECK_STATUS
+
+-- HOD (RoleID: 2)
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (2, 7);  -- APPROVE_VISIT_REQUEST
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (2, 8);  -- REJECT_VISIT_REQUEST
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (2, 9);  -- RETURN_VISIT_REQUEST_FOR_CLARIFICATION
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (2, 10); -- VIEW_DEPARTMENT_VISIT_REQUESTS
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (2, 5);  -- VIEW_APPROVAL_HISTORY
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (2, 6);  -- VIEW_SECURITY_CHECK_STATUS
+
+-- Facility Admin (RoleID: 3)
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (3, 7);  -- APPROVE_VISIT_REQUEST
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (3, 8);  -- REJECT_VISIT_REQUEST
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (3, 9);  -- RETURN_VISIT_REQUEST_FOR_CLARIFICATION
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (3, 11); -- VIEW_FACILITY_VISIT_REQUESTS
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (3, 12); -- MANAGE_FACILITY_EMPLOYEES
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (3, 13); -- MANAGE_ESCORT_ASSIGNMENTS
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (3, 5);  -- VIEW_APPROVAL_HISTORY
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (3, 6);  -- VIEW_SECURITY_CHECK_STATUS
+
+-- Security Desk 1 (RoleID: 4)
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (4, 11); -- VIEW_FACILITY_VISIT_REQUESTS
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (4, 14); -- PERFORM_INITIAL_SECURITY_CHECK
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (4, 15); -- CHECK_IN_VISITOR
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (4, 16); -- CHECK_OUT_VISITOR
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (4, 17); -- RECORD_NO_SHOW
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (4, 18); -- MANAGE_SECURITY_CHECKS
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (4, 19); -- MANAGE_VEHICLE_DETAILS
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (4, 20); -- VIEW_SECURITY_LOGS
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (4, 5);  -- VIEW_APPROVAL_HISTORY (for context)
+
+-- Security Desk 2 (RoleID: 5)
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (5, 11); -- VIEW_FACILITY_VISIT_REQUESTS
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (5, 7);  -- APPROVE_VISIT_REQUEST (Final approval)
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (5, 8);  -- REJECT_VISIT_REQUEST (Final rejection)
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (5, 18); -- MANAGE_SECURITY_CHECKS
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (5, 20); -- VIEW_SECURITY_LOGS
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (5, 5);  -- VIEW_APPROVAL_HISTORY (for context)
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (5, 21); -- PERFORM_FINAL_SECURITY_APPROVAL (specific action)
+
+-- Super Administrator (RoleID: 6)
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (6, 22); -- VIEW_ALL_SYSTEM_DATA
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (6, 23); -- MANAGE_USERS_AND_ROLES
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (6, 24); -- MANAGE_ALL_EMPLOYEES
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (6, 25); -- MANAGE_ALL_FACILITIES
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (6, 26); -- MANAGE_DEPARTMENTS
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (6, 13); -- MANAGE_ESCORT_ASSIGNMENTS (Global)
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (6, 27); -- OVERRIDE_VISIT_STATUS
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (6, 20); -- VIEW_SECURITY_LOGS (Global)
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (6, 5);  -- VIEW_APPROVAL_HISTORY (Global)
+-- Super Admin also implicitly has all other permissions for management purposes, but these are the key ones.
+
+-- Facility-based Application Administrator (RoleID: 7)
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (7, 12); -- MANAGE_FACILITY_EMPLOYEES
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (7, 28); -- MANAGE_FACILITY_DATA (e.g., facility-specific settings)
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (7, 11); -- VIEW_FACILITY_VISIT_REQUESTS
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (7, 27); -- OVERRIDE_VISIT_STATUS (restricted to facility)
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (7, 13); -- MANAGE_ESCORT_ASSIGNMENTS (restricted to facility)
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (7, 20); -- VIEW_SECURITY_LOGS (restricted to facility)
+INSERT INTO ROLEPERMISSION (RoleID, PermissionID) VALUES (7, 5);  -- VIEW_APPROVAL_HISTORY (restricted to facility)
+
+
+-- ======================================================================
+-- Example User Setup (One for Each Role)
+-- ======================================================================
+
+-- 1. Insert into FACILITY (Parent table for EMPLOYEE)
+INSERT INTO FACILITY (FacilityID, FacilityName, FacilityAddress) VALUES (101, 'Main Campus', '123 Tech Drive, Silicon Valley');
+INSERT INTO FACILITY (FacilityID, FacilityName, FacilityAddress) VALUES (102, 'Warehouse', '456 Industrial Way, Logistics City');
+COMMIT; -- Commit after inserting parent data
+
+-- 2. Insert into DEPARTMENT (Parent table for EMPLOYEEDEPARTMENT)
+INSERT INTO DEPARTMENT (DepartmentID, DepartmentName) VALUES (1, 'Engineering');
+INSERT INTO DEPARTMENT (DepartmentID, DepartmentName) VALUES (2, 'Human Resources');
+INSERT INTO DEPARTMENT (DepartmentID, DepartmentName) VALUES (3, 'Operations');
+INSERT INTO DEPARTMENT (DepartmentID, DepartmentName) VALUES (4, 'Marketing'); -- Added for Bob Williams HOD example
+COMMIT;
+
+-- Assuming your Facility and Department inserts are already run:
+-- FACILITY (101, 'Main Campus'), (102, 'Warehouse')
+-- DEPARTMENT (1, 'Engineering'), (2, 'Human Resources'), (3, 'Operations')
+
+-- 4. Insert Employees for each role
+-- Note: SystemGeneratedEmployeeID is auto-generated by the trigger.
+-- We'll use the EmployeeID (string) for identification and assume SystemGeneratedEmployeeID
+-- will be 1, 2, 3, 4, 5, 6, 7 in order of insertion.
+
+INSERT INTO EMPLOYEE (EmployeeID, Name, Designation, ContactInformation, AlternateContactInformation, FacilityID, PasswordHash, IsActive) VALUES ('E001', 'Alice Johnson', 'Software Engineer', 'alice.j@company.com', '111-222-3333', 101, 'hash_alice', 1); -- Employee (SystemGeneratedEmployeeID=1)
+INSERT INTO EMPLOYEE (EmployeeID, Name, Designation, ContactInformation, AlternateContactInformation, FacilityID, PasswordHash, IsActive) VALUES ('E002', 'Bob Williams', 'Head of Marketing', 'bob.w@company.com', '444-555-6666', 101, 'hash_bob', 1);   -- HOD (SystemGeneratedEmployeeID=2)
+INSERT INTO EMPLOYEE (EmployeeID, Name, Designation, ContactInformation, AlternateContactInformation, FacilityID, PasswordHash, IsActive) VALUES ('E003', 'Carol Davis', 'Facility Admin', 'carol.d@company.com', '777-888-9999', 102, 'hash_carol', 1); -- Facility Admin (SystemGeneratedEmployeeID=3)
+INSERT INTO EMPLOYEE (EmployeeID, Name, Designation, ContactInformation, AlternateContactInformation, FacilityID, PasswordHash, IsActive) VALUES ('E004', 'David Brown', 'Security Officer L1', 'david.b@company.com', '123-123-1234', 101, 'hash_david', 1); -- Security Desk 1 (SystemGeneratedEmployeeID=4)
+INSERT INTO EMPLOYEE (EmployeeID, Name, Designation, ContactInformation, AlternateContactInformation, FacilityID, PasswordHash, IsActive) VALUES ('E005', 'Eve Green', 'Security Officer L2', 'eve.g@company.com', '456-456-4567', 101, 'hash_eve', 1);   -- Security Desk 2 (SystemGeneratedEmployeeID=5)
+INSERT INTO EMPLOYEE (EmployeeID, Name, Designation, ContactInformation, AlternateContactInformation, FacilityID, PasswordHash, IsActive) VALUES ('E006', 'Frank White', 'Super Administrator', 'frank.w@company.com', '789-789-7890', 101, 'hash_frank', 1); -- Super Administrator (SystemGeneratedEmployeeID=6)
+INSERT INTO EMPLOYEE (EmployeeID, Name, Designation, ContactInformation, AlternateContactInformation, FacilityID, PasswordHash, IsActive) VALUES ('E007', 'Grace Black', 'Application Admin', 'grace.b@company.com', '321-321-3210', 102, 'hash_grace', 1); -- Facility-based App Admin (SystemGeneratedEmployeeID=7)
+
+
+-- 5. Assign Employees to Roles (USERROLE)
+-- Using the assumed SystemGeneratedEmployeeID values (1-7)
+INSERT INTO USERROLE (EmployeeID, RoleID) VALUES (15, 1); -- Alice Johnson (Employee)
+INSERT INTO USERROLE (EmployeeID, RoleID) VALUES (16, 2); -- Bob Williams (HOD)
+INSERT INTO USERROLE (EmployeeID, RoleID) VALUES (17, 3); -- Carol Davis (Facility Admin)
+INSERT INTO USERROLE (EmployeeID, RoleID) VALUES (18, 4); -- David Brown (Security Desk 1)
+INSERT INTO USERROLE (EmployeeID, RoleID) VALUES (19, 5); -- Eve Green (Security Desk 2)
+INSERT INTO USERROLE (EmployeeID, RoleID) VALUES (20, 6); -- Frank White (Super Administrator)
+INSERT INTO USERROLE (EmployeeID, RoleID) VALUES (21, 7); -- Grace Black (Facility-based Application Administrator)
+
+-- 6. Assign HOD to Department (EMPLOYEEDEPARTMENT)
+
+-- Alice Johnson (SystemGeneratedEmployeeID=1) is in Engineering (DepartmentID=1)
+INSERT INTO EMPLOYEEDEPARTMENT (EmployeeID, DepartmentID, IsHOD) VALUES (15, 1, 0);
+
+-- Bob Williams (SystemGeneratedEmployeeID=2) is HOD of Marketing (DepartmentID=4)
+INSERT INTO EMPLOYEEDEPARTMENT (EmployeeID, DepartmentID, IsHOD) VALUES (16, 4, 1);
+
+-- Carol Davis (SystemGeneratedEmployeeID=3) is in Operations (DepartmentID=3)
+INSERT INTO EMPLOYEEDEPARTMENT (EmployeeID, DepartmentID, IsHOD) VALUES (17, 3, 0);
+
+-- David Brown (SystemGeneratedEmployeeID=4) is in Operations (DepartmentID=3)
+INSERT INTO EMPLOYEEDEPARTMENT (EmployeeID, DepartmentID, IsHOD) VALUES (18, 3, 0);
+
+-- Eve Green (SystemGeneratedEmployeeID=5) is in Operations (DepartmentID=3)
+INSERT INTO EMPLOYEEDEPARTMENT (EmployeeID, DepartmentID, IsHOD) VALUES (19, 3, 0);
+
+-- Frank White (SystemGeneratedEmployeeID=6) is in Engineering (DepartmentID=1)
+INSERT INTO EMPLOYEEDEPARTMENT (EmployeeID, DepartmentID, IsHOD) VALUES (20, 1, 0);
+
+-- Grace Black (SystemGeneratedEmployeeID=7) is in Human Resources (DepartmentID=2)
+INSERT INTO EMPLOYEEDEPARTMENT (EmployeeID, DepartmentID, IsHOD) VALUES (21, 2, 0);
+
+COMMIT;
+
+-- 7. Assign Facility Admins to Facilities (FACILITYADMINASSIGNMENT)
+-- Carol Davis (SystemGeneratedEmployeeID=3) is Facility Admin for Facility 102
+INSERT INTO FACILITYADMINASSIGNMENT (FacilityID, EmployeeID) VALUES (102, 17);
+-- Grace Black (SystemGeneratedEmployeeID=7) is Facility-based App Admin for Facility 102
+INSERT INTO FACILITYADMINASSIGNMENT (FacilityID, EmployeeID) VALUES (102, 21);
+
+COMMIT;
+
+
+{
+  "requestingEmployeeId": 1,  
+  "purposeOfVisit": "Test",
+  "dateOfVisit": "2025-08-04",
+  "timeOfVisitStart": "2025-08-04T11:20:53.469Z",
+  "timeOfVisitEnd": "2025-08-04T11:20:53.469Z",
+  "actualExitDate": "2025-08-04T11:57:50.798Z",
+  "actualExitTime": "2025-08-04T11:57:50.798Z",
+  "facilityId": 101,  
+  "emergencyContactInfo": "9856472532",
+  "remarks": "None",
+  "visitors": [
+    {
+      "visitRequestId": 0,
+      "name": "Arun",
+      "gender": "Male",
+      "address": "Rishikesh",
+      "nationality": "Indian",
+      "contactNumber": "7855362140",
+      "emailAddress": "test@g,com",
+      "photo": "photo",
+      "isIdProofProvided": true,
+      "idCardType": "Adhar",
+      "idNumber": "576",
+      "idPhotoPdf": "idprrof",
+      "isPrimaryPassPhoto": false
+    }
+  ],
+  "escortAssignment": {
+    "escortEmployeeId": 2
+  }
+}
+
+{
+  "requestingEmployeeId": 0,
+  "purposeOfVisit": "string",
+  "dateOfVisit": "2025-08-05T04:52:09.858Z",
+  "timeOfVisitStart": "2025-08-05T04:52:09.858Z",
+  "timeOfVisitEnd": "2025-08-05T04:52:09.858Z",
+  "actualExitDate": "2025-08-05T04:52:09.858Z",
+  "actualExitTime": "2025-08-05T04:52:09.858Z",
+  "facilityId": 0,
+  "emergencyContactInfo": "string",
+  "remarks": "string",
+  "visitors": [
+    {
+      "visitRequestId": 0,
+      "name": "string",
+      "gender": "string",
+      "address": "string",
+      "nationality": "string",
+      "contactNumber": "string",
+      "emailAddress": "string",
+      "photo": "string",
+      "isIdProofProvided": true,
+      "idCardType": "string",
+      "idNumber": "string",
+      "idPhotoPdf": "string",
+      "isPrimaryPassPhoto": true
+    }
+  ],
+  "escortAssignment": {
+    "escortEmployeeId": 0
+  }
+}
