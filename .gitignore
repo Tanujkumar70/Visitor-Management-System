@@ -1,0 +1,12 @@
+﻿################################################################################
+# This .gitignore file was automatically created by Microsoft(R) Visual Studio.
+################################################################################
+
+/VmsApi/Vms.Models/bin/Debug/net8.0
+/VmsApi/Vms.Models/obj
+/VmsApi/VmsApi/bin/Debug/net8.0
+/VmsApi/VmsApi/obj
+/VmsApi/VmsUi/bin/Debug/net8.0
+/VmsApi/VmsUi/obj
+/.vs
+/VmsApi/.vs/VmsApi

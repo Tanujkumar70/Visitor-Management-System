@@ -1,0 +1,282 @@
+﻿@model Vms.Models.DTO.VisitRequestCreateDto
+
+@{
+    ViewData["Title"] = "New Visit Request";
+    var employees = ViewBag.Employees as List<Vms.Models.Employee>;
+    var facilities = ViewBag.Facilities as List<Vms.Models.Facility>;
+}
+
+<div class="text-center">
+    <h1 class="display-4">Submit New Visit Request</h1>
+
+    @if (!string.IsNullOrEmpty(ViewBag.Message))
+    {
+        <div class="alert alert-info">@ViewBag.Message</div>
+    }
+
+    <form asp-action="CreateVisitRequest" method="post">
+        @* <div class="form-group">
+            <label asp-for="RequestingEmployeeId" class="control-label"></label>
+            <select asp-for="RequestingEmployeeId" class="form-control" required>
+                <option value="">-- Select Requesting Employee --</option>
+                @if (employees != null)
+                {
+                    foreach (var emp in employees)
+                    {
+                        <option value="@emp.SystemGeneratedEmployeeId">@emp.Name (@emp.Designation)</option>
+                    }
+                }
+            </select>
+            <span asp-validation-for="RequestingEmployeeId" class="text-danger"></span>
+        </div> *@
+        <div class="form-group">
+            <label asp-for="PurposeOfVisit" class="control-label"></label>
+            <input asp-for="PurposeOfVisit" class="form-control" />
+            <span asp-validation-for="PurposeOfVisit" class="text-danger"></span>
+        </div>
+        <div class="form-group">
+            <label asp-for="DateOfVisit" class="control-label"></label>
+            <input asp-for="DateOfVisit" type="date" class="form-control" />
+            <span asp-validation-for="DateOfVisit" class="text-danger"></span>
+        </div>
+        <div class="form-group">
+            <label asp-for="TimeOfVisitStart" class="control-label"></label>
+            <input asp-for="TimeOfVisitStart" type="time" class="form-control" />
+            <span asp-validation-for="TimeOfVisitStart" class="text-danger"></span>
+        </div>
+        <div class="form-group">
+            <label asp-for="TimeOfVisitEnd" class="control-label"></label>
+            <input asp-for="TimeOfVisitEnd" type="time" class="form-control" />
+            <span asp-validation-for="TimeOfVisitEnd" class="text-danger"></span>
+        </div>
+        <div class="form-group">
+            <label asp-for="FacilityId" class="control-label"></label>
+            <select asp-for="FacilityId" class="form-control" required>
+                <option value="">-- Select Target Facility --</option>
+                @if (facilities != null)
+                {
+                    foreach (var fac in facilities)
+                    {
+                        <option value="@fac.FacilityId">@fac.FacilityName</option>
+                    }
+                }
+            </select>
+            <span asp-validation-for="FacilityId" class="text-danger"></span>
+        </div>
+        <div class="form-group">
+            <label asp-for="EmergencyContactInfo" class="control-label"></label>
+            <input asp-for="EmergencyContactInfo" class="form-control" />
+            <span asp-validation-for="EmergencyContactInfo" class="text-danger"></span>
+        </div>
+        <div class="form-group">
+            <label asp-for="Remarks" class="control-label"></label>
+            <textarea asp-for="Remarks" class="form-control"></textarea>
+            <span asp-validation-for="Remarks" class="text-danger"></span>
+        </div>
+
+        <h3 class="mt-4">Visitors</h3>
+        <div id="visitors-container">
+            <!-- Initial visitor form -->
+            <div class="visitor-card border p-3 mb-3 rounded">
+                <div class="form-group">
+                    <label>Visitor Name</label>
+                    <input type="text" name="Visitors[0].Name" class="form-control" required />
+                </div>
+                <div class="form-group">
+                    <label>Visitor Contact Number</label>
+                    <input type="text" name="Visitors[0].ContactNumber" class="form-control" required />
+                </div>
+                <div class="form-group">
+                    <label>Visitor Gender</label>
+                    <input type="text" name="Visitors[0].Gender" class="form-control" />
+                </div>
+                <div class="form-group">
+                    <label>Visitor Address</label>
+                    <input type="text" name="Visitors[0].Address" class="form-control" />
+                </div>
+                <div class="form-group">
+                    <label>Visitor Nationality</label>
+                    <input type="text" name="Visitors[0].Nationality" class="form-control" />
+                </div>
+                <div class="form-group">
+                    <label>Visitor Email</label>
+                    <input type="email" name="Visitors[0].EmailAddress" class="form-control" />
+                </div>
+                <div class="form-group">
+                    <label>Visitor Photo URL</label>
+                    <input type="text" name="Visitors[0].Photo" class="form-control" />
+                </div>
+                <div class="form-group form-check">
+                    <input type="checkbox" name="Visitors[0].IsIDProofProvided" class="form-check-input" value="true" />
+                    <label class="form-check-label">ID Proof Provided?</label>
+                </div>
+                <div class="form-group">
+                    <label>ID Card Type</label>
+                    <input type="text" name="Visitors[0].IDCardType" class="form-control" />
+                </div>
+                <div class="form-group">
+                    <label>ID Number</label>
+                    <input type="text" name="Visitors[0].IDNumber" class="form-control" />
+                </div>
+                <div class="form-group">
+                    <label>ID Photo PDF URL</label>
+                    <input type="text" name="Visitors[0].IDPhotoPDF" class="form-control" />
+                </div>
+                <div class="form-group form-check">
+                    <input type="checkbox" name="Visitors[0].IsPrimaryPassPhoto" class="form-check-input" value="true" />
+                    <label class="form-check-label">Primary Pass Photo?</label>
+                </div>
+            </div>
+        </div>
+        <button type="button" class="btn btn-secondary mt-2" id="add-visitor-btn">Add Another Visitor</button>
+
+        <h3 class="mt-4">Escort Assignment (Optional)</h3>
+        <div class="form-group">
+            <label>Escort Employee</label>
+            <select name="EscortAssignment.EscortEmployeeId" class="form-control">
+                <option value="">-- No Escort --</option>
+                @if (employees != null)
+                {
+                    foreach (var emp in employees)
+                    {
+                        <option value="@emp.SystemGeneratedEmployeeId">@emp.Name (@emp.Designation)</option>
+                    }
+                }
+            </select>
+        </div>
+
+        <h3 class="mt-4">Vehicle Details (Optional)</h3>
+        <div class="form-group">
+            <label>Vehicle Type</label>
+            <input type="text" name="VehicleDetails.VehicleType" class="form-control" />
+        </div>
+        <div class="form-group">
+            <label>Vehicle Number</label>
+            <input type="text" name="VehicleDetails.VehicleNumber" class="form-control" />
+        </div>
+        <div class="form-group">
+            <label>Driver Name</label>
+            <input type="text" name="VehicleDetails.DriverName" class="form-control" />
+        </div>
+        <div class="form-group">
+            <label>Driver Contact Number</label>
+            <input type="text" name="VehicleDetails.DriverContactNumber" class="form-control" />
+        </div>
+        <div class="form-group">
+            <label>Driving License</label>
+            <input type="text" name="VehicleDetails.DrivingLicense" class="form-control" />
+        </div>
+        <div class="form-group">
+            <label>Vehicle RC</label>
+            <input type="text" name="VehicleDetails.VehicleRC" class="form-control" />
+        </div>
+        <div class="form-group">
+            <label>Other Vehicle Docs</label>
+            <input type="text" name="VehicleDetails.OtherDocs" class="form-control" />
+        </div>
+        <div class="form-group">
+            <label>Company Driver Name</label>
+            <input type="text" name="VehicleDetails.CompanyDriverName" class="form-control" />
+        </div>
+        <div class="form-group">
+            <label>Taxi Company Name</label>
+            <input type="text" name="VehicleDetails.TaxiCompanyName" class="form-control" />
+        </div>
+        <div class="form-group">
+            <label>Taxi Driver ID Proof</label>
+            <input type="text" name="VehicleDetails.TaxiDriverIDProof" class="form-control" />
+        </div>
+        <div class="form-group">
+            <label>Taxi Driver Photo URL</label>
+            <input type="url" name="VehicleDetails.TaxiDriverPhoto" class="form-control" />
+        </div>
+        <div class="form-group">
+            <label>Company Vehicle Other Details</label>
+            <input type="text" name="VehicleDetails.CompanyVehicleOtherDetails" class="form-control" />
+        </div>
+
+
+        <div class="form-group mt-4">
+            <input type="submit" value="Submit Request" class="btn btn-primary" />
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script>
+        let visitorIndex = 1;
+
+        document.getElementById('add-visitor-btn').addEventListener('click', function () {
+            const container = document.getElementById('visitors-container');
+            const newVisitorCard = document.createElement('div');
+            newVisitorCard.className = 'visitor-card border p-3 mb-3 rounded';
+            newVisitorCard.innerHTML = `
+                <div class="form-group">
+                    <label>Visitor Name</label>
+                    <input type="text" name="Visitors[${visitorIndex}].Name" class="form-control" required />
+                </div>
+                <div class="form-group">
+                    <label>Visitor Contact Number</label>
+                    <input type="text" name="Visitors[${visitorIndex}].ContactNumber" class="form-control" required />
+                </div>
+                <div class="form-group">
+                    <label>Visitor Gender</label>
+                    <input type="text" name="Visitors[${visitorIndex}].Gender" class="form-control" />
+                </div>
+                <div class="form-group">
+                    <label>Visitor Address</label>
+                    <input type="text" name="Visitors[${visitorIndex}].Address" class="form-control" />
+                </div>
+                <div class="form-group">
+                    <label>Visitor Nationality</label>
+                    <input type="text" name="Visitors[${visitorIndex}].Nationality" class="form-control" />
+                </div>
+                <div class="form-group">
+                    <label>Visitor Email</label>
+                    <input type="email" name="Visitors[${visitorIndex}].EmailAddress" class="form-control" />
+                </div>
+                <div class="form-group">
+                    <label>Visitor Photo URL</label>
+                    <input type="url" name="Visitors[${visitorIndex}].Photo" class="form-control" />
+                </div>
+                <div class="form-group form-check">
+                    <input type="checkbox" name="Visitors[${visitorIndex}].IsIDProofProvided" class="form-check-input" value="true" />
+                    <label class="form-check-label">ID Proof Provided?</label>
+                </div>
+                <div class="form-group">
+                    <label>ID Card Type</label>
+                    <input type="text" name="Visitors[${visitorIndex}].IDCardType" class="form-control" />
+                </div>
+                <div class="form-group">
+                    <label>ID Number</label>
+                    <input type="text" name="Visitors[${visitorIndex}].IDNumber" class="form-control" />
+                </div>
+                <div class="form-group">
+                    <label>ID Photo PDF URL</label>
+                    <input type="url" name="Visitors[${visitorIndex}].IDPhotoPDF" class="form-control" />
+                </div>
+                <div class="form-group form-check">
+                    <input type="checkbox" name="Visitors[${visitorIndex}].IsPrimaryPassPhoto" class="form-check-input" value="true" />
+                    <label class="form-check-label">Primary Pass Photo?</label>
+                </div>
+                <button type="button" class="btn btn-danger btn-sm mt-2 remove-visitor-btn">Remove</button>
+            `;
+            container.appendChild(newVisitorCard);
+            visitorIndex++;
+
+            newVisitorCard.querySelector('.remove-visitor-btn').addEventListener('click', function() {
+                newVisitorCard.remove();
+            });
+        });
+
+        // Event listener for dynamically added remove buttons
+        document.getElementById('visitors-container').addEventListener('click', function(e) {
+            if (e.target.classList.contains('remove-visitor-btn')) {
+                e.target.closest('.visitor-card').remove();
+            }
+        });
+    </script>
+}
