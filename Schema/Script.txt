@@ -83,7 +83,7 @@ CREATE TABLE EMPLOYEE (
 CREATE TABLE VISITREQUEST (
     RequestID   NUMBER(10) PRIMARY KEY,
     RequestingEmployeeID NUMBER(10) NOT NULL,
-    RequestingEmployeeSnapshot VARCHAR2(4000) NOT NULL,
+    RequestingEmployeeSnapshot VARCHAR2(4000) NULL,
     PurposeOfVisit VARCHAR2(500) NOT NULL,
     DateOfVisit DATE NOT NULL,
     TimeOfVisitStart TIMESTAMP NOT NULL,

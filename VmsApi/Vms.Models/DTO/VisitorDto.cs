@@ -21,12 +21,12 @@ namespace Vms.Models.DTO
         public string Nationality { get; set; }
         public string ContactNumber { get; set; }
         public string? EmailAddress { get; set; }
-        public string Photo { get; set; } // Base64 string or URL
+        //public string Photo { get; set; } // Base64 string or URL
         public bool IsIDProofProvided { get; set; }
         public string? IDCardType { get; set; }
         public string? IDNumber { get; set; }
         public string? IDPhotoPDF { get; set; } // Base64 string or URL
-        public bool IsPrimaryPassPhoto { get; set; }
+        //public bool IsPrimaryPassPhoto { get; set; }
         // Add validation attributes as needed
     }
 

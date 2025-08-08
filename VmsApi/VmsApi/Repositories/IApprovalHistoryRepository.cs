@@ -25,11 +25,11 @@ namespace VmsApi.Repositories
         {
             var sql = @"
                 INSERT INTO APPROVALHISTORY (
-                    APPROVALHISTORYID, VISITREQUESTID, APPROVEREMPLOYEEID, ACTION,
-                    REMARKS, ACTIONTIMESTAMP, PREVIOUSSTATUS, NEWSTATUS
+                    HISTORYID, VISITREQUESTID, APPROVEREMPLOYEEID, ACTION,
+                    COMMENTS, TIMESTAMP, PREVIOUSSTATUS, NEWSTATUS
                 ) VALUES (
-                    SEQ_APPROVAL_HISTORY_ID.NEXTVAL, :VisitRequestId, :ApproverEmployeeId, :Action,
-                    :Remarks, :ActionTimestamp, :PreviousStatus, :NewStatus
+                    seq_approvalhistory_id.NEXTVAL, :VisitRequestId, :ApproverEmployeeId, :Action,
+                    :comments, :timestamp, :PreviousStatus, :NewStatus
                 )";
             await transaction.Connection.ExecuteAsync(sql, history, transaction: transaction);
         }

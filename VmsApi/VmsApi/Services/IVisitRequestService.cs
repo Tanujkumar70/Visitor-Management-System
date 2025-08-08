@@ -1,13 +1,16 @@
-﻿using Oracle.ManagedDataAccess.Client;
+﻿using Enum;
+using Oracle.ManagedDataAccess.Client;
 using System.Data;
+using System.Transactions;
 using Vms.Models;
 using Vms.Models.DTO;
 using VmsApi.Repositories;
+using Vms.Enum;
 
 namespace VmsApi.Services
 {
     public interface IVisitRequestService
-    {       
+    {
         Task<int> CreateVisitRequestAsync(VisitRequestCreateDto request, int requestingEmployeeSystemGeneratedId);
         Task<VisitRequestDetailsDto> GetVisitRequestDetailsAsync(int requestId);
 
@@ -35,7 +38,7 @@ namespace VmsApi.Services
 
     }
 
-    public class VisitRequestService: IVisitRequestService
+    public class VisitRequestService : IVisitRequestService
     {
         private readonly string _connectionString;
         private readonly IVisitRequestRepository _visitRequestRepository;
@@ -58,7 +61,7 @@ namespace VmsApi.Services
             _visitRequestRepository = visitRequestRepository;
             _visitorRepository = visitorRepository;
             _escortAssignmentRepository = escortAssignmentRepository;
-            _vehicleDetailsRepository= vehicleDetailsRepository;
+            _vehicleDetailsRepository = vehicleDetailsRepository;
             _approvalHistoryRepository = approvalHistoryRepository;
             _employeeRepository = employeeRepository;
         }
@@ -67,7 +70,7 @@ namespace VmsApi.Services
         /// Creates a new visit request from a DTO, along with its associated visitors and escort assignment
         /// in a single, atomic database transaction.
         /// </summary>
-        public async Task<int> CreateVisitRequestAsync(VisitRequestCreateDto visitRequestDto,int requestingEmployeeSystemGeneratedId)
+        public async Task<int> CreateVisitRequestAsync(VisitRequestCreateDto visitRequestDto, int requestingEmployeeSystemGeneratedId)
         {
             var requestingEmployee = await _employeeRepository.GetEmployeeByIdAsync(requestingEmployeeSystemGeneratedId);
             if (requestingEmployee == null)
@@ -78,7 +81,7 @@ namespace VmsApi.Services
             var visitRequest = new VisitRequest
             {
                 RequestingEmployeeId = requestingEmployee.SystemGeneratedEmployeeId,
-                RequestingEmployeeSnapshot="",
+                RequestingEmployeeSnapshot = "",
                 PurposeOfVisit = visitRequestDto.PurposeOfVisit,
                 DateOfVisit = visitRequestDto.DateOfVisit,
                 TimeOfVisitStart = visitRequestDto.TimeOfVisitStart,
@@ -86,8 +89,10 @@ namespace VmsApi.Services
                 FacilityId = visitRequestDto.FacilityId,
                 EmergencyContactInfo = visitRequestDto.EmergencyContactInfo,
                 Remarks = visitRequestDto.Remarks,
-                CurrentStatus = "Pending", // Set initial status here.
-                DepartmentId = visitRequestDto.DepartmentId
+                CurrentStatus = EnumVisitRequestStatus.Pending_HOD_Approval.GetDescription(), // Set initial status here.
+                DepartmentId = visitRequestDto.DepartmentId,
+                LastUpdatedBy = requestingEmployee.SystemGeneratedEmployeeId,
+                LastUpdatedTimestamp = DateTime.Now
             };
 
             // Map visitors from DTOs to models.
@@ -101,13 +106,33 @@ namespace VmsApi.Services
                     Nationality = visitorDto.Nationality,
                     ContactNumber = visitorDto.ContactNumber,
                     EmailAddress = visitorDto.EmailAddress,
-                    Photo = visitorDto.Photo,
+                    //Photo = visitorDto.Photo,
                     IsIdProofProvided = visitorDto.IsIDProofProvided,
                     IdCardType = visitorDto.IDCardType,
                     IdNumber = visitorDto.IDNumber,
                     IdPhotoPdf = visitorDto.IDPhotoPDF,
-                    IsPrimaryPassPhoto = visitorDto.IsPrimaryPassPhoto
+                    //IsPrimaryPassPhoto = visitorDto.IsPrimaryPassPhoto
                 });
+            }
+
+            if (visitRequestDto.VehicleDetails != null)
+            {
+                var vehicleDetails = new VehicleDetails
+                {
+                    VehicleType = visitRequestDto.VehicleDetails.VehicleType,
+                    VehicleNumber = visitRequestDto.VehicleDetails.VehicleNumber,
+                    DriverName = visitRequestDto.VehicleDetails.DriverName,
+                    DriverContactNumber = visitRequestDto.VehicleDetails.DriverContactNumber,
+                    DrivingLicense = visitRequestDto.VehicleDetails.DrivingLicense,
+                    VehicleRc = visitRequestDto.VehicleDetails.VehicleRC,
+                    OtherDocs = visitRequestDto.VehicleDetails.OtherDocs,
+                    CompanyDriverName = visitRequestDto.VehicleDetails.CompanyDriverName,
+                    TaxiCompanyName = visitRequestDto.VehicleDetails.TaxiCompanyName,
+                    TaxiDriverIdProof = visitRequestDto.VehicleDetails.TaxiDriverIDProof,
+                    TaxiDriverPhoto = visitRequestDto.VehicleDetails.TaxiDriverPhoto,
+                    CompanyVehicleOtherDetails = visitRequestDto.VehicleDetails.CompanyVehicleOtherDetails
+                };
+                visitRequest.VehicleDetails = vehicleDetails;
             }
 
             // Map escort assignment from DTO to model if it exists.
@@ -146,23 +171,8 @@ namespace VmsApi.Services
                         // 4. If vehicle details are provided, save them.
                         if (visitRequestDto.VehicleDetails != null)
                         {
-                            var vehicleDetails = new VehicleDetails
-                            {
-                                VisitRequestId = newRequestId,
-                                VehicleType = visitRequestDto.VehicleDetails.VehicleType,
-                                VehicleNumber = visitRequestDto.VehicleDetails.VehicleNumber,
-                                DriverName = visitRequestDto.VehicleDetails.DriverName,
-                                DriverContactNumber = visitRequestDto.VehicleDetails.DriverContactNumber,
-                                DrivingLicense = visitRequestDto.VehicleDetails.DrivingLicense,
-                                VehicleRc = visitRequestDto.VehicleDetails.VehicleRC,
-                                OtherDocs = visitRequestDto.VehicleDetails.OtherDocs,
-                                CompanyDriverName = visitRequestDto.VehicleDetails.CompanyDriverName,
-                                TaxiCompanyName = visitRequestDto.VehicleDetails.TaxiCompanyName,
-                                TaxiDriverIdProof = visitRequestDto.VehicleDetails.TaxiDriverIDProof,
-                                TaxiDriverPhoto = visitRequestDto.VehicleDetails.TaxiDriverPhoto,
-                                CompanyVehicleOtherDetails = visitRequestDto.VehicleDetails.CompanyVehicleOtherDetails
-                            };
-                            await _vehicleDetailsRepository.CreateVehicleDetailsAsync(vehicleDetails, transaction);
+                            visitRequest.VehicleDetails.VisitRequestId = newRequestId;
+                            await _vehicleDetailsRepository.CreateVehicleDetailsAsync(visitRequest.VehicleDetails, transaction);
                         }
 
                         // 5. Log the initial submission in approval history.
@@ -170,11 +180,11 @@ namespace VmsApi.Services
                         {
                             VisitRequestId = newRequestId,
                             ApproverEmployeeId = requestingEmployee.SystemGeneratedEmployeeId,
-                            Action = "Submitted",
+                            Action = EnumVisitRequestAction.Submitted.GetDescription(),
                             Comments = "Visit request submitted by employee.",
                             Timestamp = DateTime.Now,
-                            PreviousStatus = "Draft", // Or null, depending on your initial state
-                            NewStatus = "Pending HOD Approval"
+                            PreviousStatus = EnumVisitRequestStatus.Draft.GetDescription(), // Or null, depending on your initial state
+                            NewStatus = EnumVisitRequestStatus.Pending_HOD_Approval.GetDescription()
                         }, transaction);
 
                         //  Commit the transaction if all operations were successful.
@@ -217,6 +227,8 @@ namespace VmsApi.Services
                 CurrentStatus = visitRequestModel.CurrentStatus,
                 EmergencyContactInfo = visitRequestModel.EmergencyContactInfo,
                 Remarks = visitRequestModel.Remarks,
+                FacilityId = visitRequestModel.FacilityId,
+                DepartmentId = visitRequestModel.DepartmentId
             };
 
             // Map RequestingEmployee
@@ -228,7 +240,7 @@ namespace VmsApi.Services
                     EmployeeId = visitRequestModel.RequestingEmployee.EmployeeId, // Assuming you have a UserDefinedEmployeeId
                     Name = visitRequestModel.RequestingEmployee.Name,
                     Designation = visitRequestModel.RequestingEmployee.Designation,
-                    ContactInformation = visitRequestModel.RequestingEmployee.ContactInformation,                  
+                    ContactInformation = visitRequestModel.RequestingEmployee.ContactInformation,
                 };
             }
 
@@ -277,12 +289,12 @@ namespace VmsApi.Services
                     Nationality = v.Nationality,
                     ContactNumber = v.ContactNumber,
                     EmailAddress = v.EmailAddress,
-                    Photo = v.Photo,
+                    //Photo = v.Photo,
                     IsIDProofProvided = v.IsIdProofProvided,
                     IDCardType = v.IdCardType,
                     IDNumber = v.IdNumber,
                     IDPhotoPDF = v.IdPhotoPdf,
-                    IsPrimaryPassPhoto = v.IsPrimaryPassPhoto
+                    //IsPrimaryPassPhoto = v.IsPrimaryPassPhoto
                 }).ToList();
             }
 
@@ -397,6 +409,36 @@ namespace VmsApi.Services
 
         public async Task<bool> ApproveVisitRequestByHodAsync(ApprovalActionDto actionDto, int hodEmployeeSystemGeneratedId)
         {
+
+            var visitRequest = await _visitRequestRepository.GetVisitRequestByIdAsync(actionDto.RequestId);
+            if (visitRequest == null || visitRequest.CurrentStatus != EnumVisitRequestStatus.Pending_HOD_Approval.GetDescription())
+            {
+                throw new ApplicationException("Visit request not found or not in 'Pending HOD Approval' status.");
+            }
+
+            // Verify the HOD is authorized for this department
+            var hod = await _employeeRepository.GetEmployeeByIdAsync(hodEmployeeSystemGeneratedId);
+            if (hod == null)
+            {
+                throw new ApplicationException("HOD Not Found");
+            }
+            
+            if (hod != null && hod.EmployeeDepartments != null)
+            {
+                if (hod.FacilityId != visitRequest.RequestingEmployee.FacilityId)
+                {
+                    throw new UnauthorizedAccessException("Employee is not authorized to approve requests for this facility.");
+                }
+
+                if (!hod.EmployeeDepartments.Exists(x => x.DepartmentId == visitRequest.DepartmentId && x.IsHod == true))
+                {
+                    throw new UnauthorizedAccessException("Employee is not authorized to approve requests for this department.");
+                }                
+            }
+
+            string previousStatus = visitRequest.CurrentStatus;
+            string newStatus = EnumVisitRequestStatus.Pending_Facility_Admin_Approval.GetDescription();
+
             using (IDbConnection connection = new OracleConnection(_connectionString))
             {
                 connection.Open();
@@ -404,37 +446,13 @@ namespace VmsApi.Services
                 {
                     try
                     {
-                        var visitRequest = await _visitRequestRepository.GetVisitRequestByIdAsync(actionDto.RequestId);
-                        if (visitRequest == null || visitRequest.CurrentStatus != "Pending HOD Approval")
-                        {
-                            throw new ApplicationException("Visit request not found or not in 'Pending HOD Approval' status.");
-                        }
-
-                        // Verify the HOD is authorized for this department
-                        var hod = await _employeeRepository.GetEmployeeByIdAsync(hodEmployeeSystemGeneratedId);
-                        if (hod == null)
-                        {
-                            throw new ApplicationException("HOD Not Found");
-                        }
-
-                        if (hod != null && hod.EmployeeDepartments != null)
-                        {
-                            if (!hod.EmployeeDepartments.Exists(x => x.DepartmentId == visitRequest.DepartmentId && x.IsHod == true))
-                            {
-                                throw new UnauthorizedAccessException("Employee is not authorized to approve requests for this department.");
-                            }
-                        }
-
-                        string previousStatus = visitRequest.CurrentStatus;
-                        string newStatus = "Pending Facility Admin Approval";
-
                         await _visitRequestRepository.UpdateVisitRequestStatusAndLastUpdatedAsync(actionDto.RequestId, newStatus, hodEmployeeSystemGeneratedId, transaction);
 
                         await _approvalHistoryRepository.AddApprovalHistoryAsync(new ApprovalHistory
                         {
                             VisitRequestId = actionDto.RequestId,
                             ApproverEmployeeId = hodEmployeeSystemGeneratedId,
-                            Action = "Approved by HOD",
+                            Action = EnumVisitRequestAction.Approved_by_HOD.GetDescription(),
                             Comments = actionDto.Comments,
                             Timestamp = DateTime.Now,
                             PreviousStatus = previousStatus,
@@ -455,6 +473,33 @@ namespace VmsApi.Services
 
         public async Task<bool> RejectVisitRequestByHodAsync(ApprovalActionDto actionDto, int hodEmployeeSystemGeneratedId)
         {
+
+            var visitRequest = await _visitRequestRepository.GetVisitRequestByIdAsync(actionDto.RequestId);
+            if (visitRequest == null || visitRequest.CurrentStatus != EnumVisitRequestStatus.Pending_HOD_Approval.GetDescription())
+            {
+                throw new ApplicationException("Visit request not found or not in 'Pending HOD Approval' status.");
+            }
+
+            var hod = await _employeeRepository.GetEmployeeByIdAsync(hodEmployeeSystemGeneratedId);
+            if (hod == null)
+            {
+                throw new ApplicationException("HOD Not Found");
+            }
+
+            if (hod != null && hod.EmployeeDepartments != null)
+            {
+                if (hod.FacilityId != visitRequest.RequestingEmployee.FacilityId)
+                {
+                    throw new UnauthorizedAccessException("Employee is not authorized to reject requests for this facility.");
+                }
+                if (!hod.EmployeeDepartments.Exists(x => x.DepartmentId == visitRequest.DepartmentId && x.IsHod == true))
+                {
+                    throw new UnauthorizedAccessException("Employee is not authorized to reject requests for this department.");
+                }
+            }
+
+            string previousStatus = visitRequest.CurrentStatus;
+            string newStatus = EnumVisitRequestStatus.Rejected_by_HOD.GetDescription();
             using (IDbConnection connection = new OracleConnection(_connectionString))
             {
                 connection.Open();
@@ -462,36 +507,13 @@ namespace VmsApi.Services
                 {
                     try
                     {
-                        var visitRequest = await _visitRequestRepository.GetVisitRequestByIdAsync(actionDto.RequestId);
-                        if (visitRequest == null || visitRequest.CurrentStatus != "Pending HOD Approval")
-                        {
-                            throw new ApplicationException("Visit request not found or not in 'Pending HOD Approval' status.");
-                        }
-
-                        var hod = await _employeeRepository.GetEmployeeByIdAsync(hodEmployeeSystemGeneratedId);
-                        if (hod == null)
-                        {
-                            throw new ApplicationException("HOD Not Found");
-                        }
-
-                        if (hod != null && hod.EmployeeDepartments != null)
-                        {
-                            if (!hod.EmployeeDepartments.Exists(x => x.DepartmentId == visitRequest.DepartmentId && x.IsHod == true))
-                            {
-                                throw new UnauthorizedAccessException("Employee is not authorized to reject requests for this department.");
-                            }                             
-                        }
-
-                        string previousStatus = visitRequest.CurrentStatus;
-                        string newStatus = "Rejected by HOD";
-
                         await _visitRequestRepository.UpdateVisitRequestStatusAndLastUpdatedAsync(actionDto.RequestId, newStatus, hodEmployeeSystemGeneratedId, transaction);
 
                         await _approvalHistoryRepository.AddApprovalHistoryAsync(new ApprovalHistory
                         {
                             VisitRequestId = actionDto.RequestId,
                             ApproverEmployeeId = hodEmployeeSystemGeneratedId,
-                            Action = "Rejected by HOD",
+                            Action = EnumVisitRequestAction.Rejected_by_HOD.GetDescription(),
                             Comments = actionDto.Comments,
                             Timestamp = DateTime.Now,
                             PreviousStatus = previousStatus,
@@ -534,13 +556,13 @@ namespace VmsApi.Services
                         }
 
                         var facilityAdmin = await _employeeRepository.GetEmployeeByIdAsync(facilityAdminEmployeeSystemGeneratedId);
-                        if (facilityAdmin == null || facilityAdmin.FacilityId != visitRequest.FacilityId || facilityAdmin.Roles.Exists(x=>x!="Facility Admin"))
+                        if (facilityAdmin == null || facilityAdmin.FacilityId != visitRequest.FacilityId || facilityAdmin.Roles.Exists(x => x != "Facility Admin"))
                         {
                             throw new UnauthorizedAccessException("Employee is not authorized as Facility Admin for this facility.");
                         }
 
                         string previousStatus = visitRequest.CurrentStatus;
-                        string newStatus = "Pending Security Desk 1 Action";
+                        string newStatus = EnumVisitRequestStatus.Pending_SecurityDesk1_Approval.GetDescription();
 
                         await _visitRequestRepository.UpdateVisitRequestStatusAndLastUpdatedAsync(actionDto.RequestId, newStatus, facilityAdminEmployeeSystemGeneratedId, transaction);
 
@@ -548,7 +570,7 @@ namespace VmsApi.Services
                         {
                             VisitRequestId = actionDto.RequestId,
                             ApproverEmployeeId = facilityAdminEmployeeSystemGeneratedId,
-                            Action = "Forwarded to Security Desk 1",
+                            Action = EnumVisitRequestAction.Forwarded_to_SecurityDesk1.GetDescription(),
                             Comments = actionDto.Comments,
                             Timestamp = DateTime.Now,
                             PreviousStatus = previousStatus,
@@ -602,7 +624,7 @@ namespace VmsApi.Services
                         await _visitorRepository.UpdateVisitorPhotoAsync(actionDto.VisitorId.Value, actionDto.VisitorPhotoUrl, transaction);
 
                         string previousStatus = visitRequest.CurrentStatus;
-                        string newStatus = "Pending Security Desk 2 Approval";
+                        string newStatus = EnumVisitRequestStatus.Pending_SecurityDesk2_Approval.GetDescription();
 
                         await _visitRequestRepository.UpdateVisitRequestStatusAndLastUpdatedAsync(actionDto.RequestId, newStatus, securityDesk1EmployeeSystemGeneratedId, transaction);
 
@@ -610,7 +632,7 @@ namespace VmsApi.Services
                         {
                             VisitRequestId = actionDto.RequestId,
                             ApproverEmployeeId = securityDesk1EmployeeSystemGeneratedId,
-                            Action = "Visitor Photo Captured & Forwarded",
+                            Action = EnumVisitRequestAction.Forwarded_to_SecurityDesk2.GetDescription(),
                             Comments = $"Visitor ID {actionDto.VisitorId.Value} photo captured. " + actionDto.Comments,
                             Timestamp = DateTime.Now,
                             PreviousStatus = previousStatus,
@@ -651,7 +673,7 @@ namespace VmsApi.Services
                         }
 
                         string previousStatus = visitRequest.CurrentStatus;
-                        string newStatus = "Approved";
+                        string newStatus = EnumVisitRequestStatus.Approved.GetDescription();
 
                         await _visitRequestRepository.UpdateVisitRequestStatusAndLastUpdatedAsync(actionDto.RequestId, newStatus, securityDesk2EmployeeSystemGeneratedId, transaction);
 
@@ -659,7 +681,7 @@ namespace VmsApi.Services
                         {
                             VisitRequestId = actionDto.RequestId,
                             ApproverEmployeeId = securityDesk2EmployeeSystemGeneratedId,
-                            Action = "Approved by Security Desk 2",
+                            Action = EnumVisitRequestAction.Approved_by_SecurityDesk2.GetDescription(),
                             Comments = actionDto.Comments,
                             Timestamp = DateTime.Now,
                             PreviousStatus = previousStatus,
@@ -701,7 +723,7 @@ namespace VmsApi.Services
                         }
 
                         string previousStatus = visitRequest.CurrentStatus;
-                        string newStatus = "Returned for Clarification";
+                        string newStatus = EnumVisitRequestStatus.Returned_for_Clarification.GetDescription();
 
                         await _visitRequestRepository.UpdateVisitRequestStatusAndLastUpdatedAsync(actionDto.RequestId, newStatus, approverEmployeeSystemGeneratedId, transaction);
 
@@ -709,7 +731,7 @@ namespace VmsApi.Services
                         {
                             VisitRequestId = actionDto.RequestId,
                             ApproverEmployeeId = approverEmployeeSystemGeneratedId,
-                            Action = "Returned for Clarification",
+                            Action = EnumVisitRequestAction.Returned_for_Clarification.GetDescription(),
                             Comments = actionDto.Comments,
                             Timestamp = DateTime.Now,
                             PreviousStatus = previousStatus,
@@ -746,7 +768,7 @@ namespace VmsApi.Services
                         }
 
                         string previousStatus = visitRequest.CurrentStatus;
-                        string newStatus = "Cancelled";
+                        string newStatus = EnumVisitRequestStatus.Cancelled.GetDescription();
 
                         await _visitRequestRepository.UpdateVisitRequestStatusAndLastUpdatedAsync(actionDto.RequestId, newStatus, requestingEmployeeSystemGeneratedId, transaction);
 
@@ -754,7 +776,7 @@ namespace VmsApi.Services
                         {
                             VisitRequestId = actionDto.RequestId,
                             ApproverEmployeeId = requestingEmployeeSystemGeneratedId,
-                            Action = "Cancelled",
+                            Action = EnumVisitRequestAction.Cancelled.GetDescription(),
                             Comments = actionDto.Comments,
                             Timestamp = DateTime.Now,
                             PreviousStatus = previousStatus,
@@ -813,7 +835,7 @@ namespace VmsApi.Services
                         existingRequest.RequestingEmployeeSnapshot = System.Text.Json.JsonSerializer.Serialize(requestingEmployee);
                         existingRequest.DepartmentId = updatedRequestDto.DepartmentId;
 
-                        await _visitRequestRepository.UpdateVisitRequestAsync(existingRequest, transaction);                       
+                        await _visitRequestRepository.UpdateVisitRequestAsync(existingRequest, transaction);
 
                         // Update vehicle details if provided and existing, or create new if not existing
                         if (updatedRequestDto.VehicleDetails != null)
@@ -867,11 +889,11 @@ namespace VmsApi.Services
                         {
                             VisitRequestId = requestId,
                             ApproverEmployeeId = requestingEmployeeSystemGeneratedId,
-                            Action = "Resubmitted",
+                            Action = EnumVisitRequestAction.Resubmitted.GetDescription(),
                             Comments = updatedRequestDto.Remarks,
                             Timestamp = DateTime.Now,
-                            PreviousStatus = "Returned for Clarification",
-                            NewStatus = "Pending HOD Approval"
+                            PreviousStatus = EnumVisitRequestStatus.Returned_for_Clarification.GetDescription(),
+                            NewStatus = EnumVisitRequestStatus.Pending_HOD_Approval.GetDescription()
                         }, transaction);
 
                         transaction.Commit();
@@ -893,7 +915,7 @@ namespace VmsApi.Services
         {
             var hod = await _employeeRepository.GetEmployeeByIdAsync(hodEmployeeSystemGeneratedId);
 
-            if (hod == null || hod.EmployeeDepartments==null)
+            if (hod == null || hod.EmployeeDepartments == null)
             {
                 throw new ApplicationException("Employee is not found.");
             }
@@ -905,7 +927,7 @@ namespace VmsApi.Services
                     throw new UnauthorizedAccessException("Employee is not a valid HOD or department not found.");
                 }
             }
-            var deparmentid= hod.EmployeeDepartments.FirstOrDefault(x=>x.IsHod==true).DepartmentId;
+            var deparmentid = hod.EmployeeDepartments.FirstOrDefault(x => x.IsHod == true).DepartmentId;
             if (deparmentid == null)
             {
                 throw new ApplicationException("Employee is not found.");
@@ -917,7 +939,7 @@ namespace VmsApi.Services
         public async Task<IEnumerable<VisitRequestSummaryDto>> GetPendingRequestsForFacilityAdminDashboardAsync(int facilityAdminEmployeeSystemGeneratedId)
         {
             var facilityAdmin = await _employeeRepository.GetEmployeeByIdAsync(facilityAdminEmployeeSystemGeneratedId);
-            if (facilityAdmin == null || facilityAdmin.Roles.Exists(x=> x != "Facility Admin") || facilityAdmin.FacilityId == 0)
+            if (facilityAdmin == null || facilityAdmin.Roles.Exists(x => x != "Facility Admin") || facilityAdmin.FacilityId == 0)
             {
                 throw new UnauthorizedAccessException("Employee is not a valid Facility Admin or facility not found.");
             }
@@ -1016,7 +1038,7 @@ namespace VmsApi.Services
                     VisitorId = v.VisitorId,
                     Name = v.Name,
                     ContactNumber = v.ContactNumber,
-                    Photo = v.Photo // Include photo URL if available
+                    //Photo = v.Photo // Include photo URL if available
                 }).ToList(),
                 VehicleDetails = vr.VehicleDetails != null ? new VehicleDetailsDto
                 {
