@@ -10,3 +10,8 @@
 /VmsApi/VmsUi/obj
 /.vs
 /VmsApi/.vs/VmsApi
+/VmsApi/.vs/ProjectEvaluation
+/VmsApi/Enum/bin/Debug/net8.0
+/VmsApi/Enum/obj
+/VmsApi/Helper/bin/Debug/net8.0
+/VmsApi/Helper/obj

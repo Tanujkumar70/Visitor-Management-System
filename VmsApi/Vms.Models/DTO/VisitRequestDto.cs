@@ -36,7 +36,7 @@ namespace Vms.Models.DTO
         public EscortAssignmentInputDto EscortAssignment { get; set; }
 
         // Vehicle details might be optional on creation.
-        public VehicleDetailsDto VehicleDetails { get; set; } // Reusable for input/output if structure is same
+        public VehicleDetailsDto? VehicleDetails { get; set; } // Reusable for input/output if structure is same
     }
 
     /// <summary>

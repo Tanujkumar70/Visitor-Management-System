@@ -31,7 +31,7 @@ namespace VmsApi.Repositories
                     COMPANYDRIVERNAME, TAXICOMPANYNAME, TAXIDRIVERIDPROOF, TAXIDRIVERPHOTO,
                     COMPANYVEHICLEOTHERDETAILS
                 ) VALUES (
-                    SEQ_VEHICLE_ID.NEXTVAL, :VisitRequestId, :VehicleType, :VehicleNumber, :DriverName,
+                    seq_vehicledetails_id.NEXTVAL, :VisitRequestId, :VehicleType, :VehicleNumber, :DriverName,
                     :DriverContactNumber, :DrivingLicense, :VehicleRC, :OtherDocs,
                     :CompanyDriverName, :TaxiCompanyName, :TaxiDriverIdProof, :TaxiDriverPhoto,
                     :CompanyVehicleOtherDetails

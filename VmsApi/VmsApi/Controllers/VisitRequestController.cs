@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Vms.Models;
 using Vms.Models.DTO;
 using VmsApi.Services;
+using Microsoft.AspNetCore.Http;
 
 namespace VmsApi.Controllers
 {
@@ -45,6 +46,9 @@ namespace VmsApi.Controllers
         /// <returns>An IActionResult representing the result of the creation operation.</returns>
         [HttpPost]
         [Authorize(Policy = "CanCreateVisitRequest")]
+        [ProducesResponseType(StatusCodes.Status201Created, Type = typeof(VisitRequestDetailsDto))] // Document the successful response type
+        [ProducesResponseType(404)]
+        [ProducesResponseType(500)]
         public async Task<IActionResult> CreateVisitRequest([FromBody] VisitRequestCreateDto visitRequestDto)
         {
             // You can add additional business logic or validation here before calling the service.
@@ -82,10 +86,9 @@ namespace VmsApi.Controllers
                 // Call the service method to create the complete visit request.
                 var requestingEmployeeId = GetCurrentEmployeeSystemGeneratedId();
                 var newRequestId = await _visitRequestService.CreateVisitRequestAsync(visitRequestDto, requestingEmployeeId);
+                var visitRequestDetailsDto = await _visitRequestService.GetVisitRequestDetailsAsync(newRequestId);
 
-                // Use CreatedAtAction to follow REST principles. This returns a 201 Created status
-                // and a 'Location' header pointing to the URI of the new resource.
-                return CreatedAtAction(nameof(GetVisitRequest), new { id = newRequestId }, newRequestId);
+                return CreatedAtAction(nameof(GetVisitRequest), new { id = newRequestId }, visitRequestDetailsDto);
             }
             catch (ApplicationException ex)
             {
@@ -138,9 +141,13 @@ namespace VmsApi.Controllers
         /// </summary>
         /// <param name="actionDto">Action details including remarks.</param>
         /// <returns>Confirmation of approval.</returns>
-        [HttpPut("{id}/approve/hod")]
+        [HttpPut("approve/hod")]
         [Authorize(Policy = "CanApproveVisitRequest")] // Policy for approval
         [Authorize(Policy = "RequireHodRole")] // Ensure only HODs can call this
+        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)] 
+        [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))] 
+        [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))] 
+        [ProducesResponseType(500)]
         public async Task<IActionResult> ApproveVisitRequestByHod([FromBody] ApprovalActionDto actionDto)
         {
             try
@@ -159,7 +166,7 @@ namespace VmsApi.Controllers
             }
             catch (UnauthorizedAccessException ex)
             {
-                return Forbid(ex.Message);
+                return Problem(detail: ex.Message, statusCode: StatusCodes.Status403Forbidden);
             }
             catch (Exception ex)
             {
@@ -172,9 +179,13 @@ namespace VmsApi.Controllers
         /// </summary>
         /// <param name="actionDto">Action details including remarks.</param>
         /// <returns>Confirmation of rejection.</returns>
-        [HttpPut("{id}/reject/hod")]
+        [HttpPut("reject/hod")]
         [Authorize(Policy = "CanRejectVisitRequest")] // Policy for rejection
         [Authorize(Policy = "RequireHodRole")]
+        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))]
+        [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
+        [ProducesResponseType(500)]
         public async Task<IActionResult> RejectVisitRequestByHod([FromBody] ApprovalActionDto actionDto)
         {
             try
@@ -193,7 +204,7 @@ namespace VmsApi.Controllers
             }
             catch (UnauthorizedAccessException ex)
             {
-                return Forbid(ex.Message);
+                return Problem(detail: ex.Message, statusCode: StatusCodes.Status403Forbidden);
             }
             catch (Exception ex)
             {
@@ -206,10 +217,14 @@ namespace VmsApi.Controllers
         /// </summary>
         /// <param name="actionDto">Action details including remarks.</param>
         /// <returns>Confirmation of forwarding.</returns>
-        [HttpPut("{id}/forward/securitydesk1")]
+        [HttpPut("approve/facilityadmin")]
         [Authorize(Policy = "CanApproveVisitRequest")] // Or a more specific policy like CanForwardToSecurity
         [Authorize(Policy = "RequireFacilityAdminRole")]
-        public async Task<IActionResult> ForwardVisitRequestToSecurityDesk1([FromBody] ApprovalActionDto actionDto)
+        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))]
+        [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
+        [ProducesResponseType(500)]
+        public async Task<IActionResult> ApproveVisitRequestByFacilityAdmin([FromBody] ApprovalActionDto actionDto)
         {
             try
             {
@@ -232,6 +247,39 @@ namespace VmsApi.Controllers
             catch (Exception ex)
             {
                 return StatusCode(500, new { message = "An error occurred while forwarding the visit request.", details = ex.Message });
+            }
+        }
+
+        [HttpPut("reject/facilityadmin")]
+        [Authorize(Policy = "CanRejectVisitRequest")] // Policy for rejection
+        [Authorize(Policy = "RequireFacilityAdminRole")]
+        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))]
+        [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
+        [ProducesResponseType(500)]
+        public async Task<IActionResult> RejectVisitRequestByFacilityAdmin([FromBody] ApprovalActionDto actionDto)
+        {
+            try
+            {
+                var hodEmployeeId = GetCurrentEmployeeSystemGeneratedId();
+                var success = await _visitRequestService.RejectVisitRequestByHodAsync(actionDto, hodEmployeeId);
+                if (success)
+                {
+                    return Ok(new { message = "Visit request rejected by HOD." });
+                }
+                return BadRequest(new { message = "Failed to reject visit request." });
+            }
+            catch (ApplicationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Problem(detail: ex.Message, statusCode: StatusCodes.Status403Forbidden);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "An error occurred while rejecting the visit request.", details = ex.Message });
             }
         }
 
