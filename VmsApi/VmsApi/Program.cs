@@ -7,6 +7,10 @@ using VmsApi.Repositories;
 using VmsApi.Services;
 using Microsoft.OpenApi.Models;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Authorization;
+using VmsApi.Authorization;
+using Enum;
+using Vms.Enum;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -49,6 +53,11 @@ builder.Services.AddScoped<VisitRequestService>(
         provider.GetRequiredService<IEmployeeRepository>()));
 // Add services to the container.
 
+builder.Services.AddScoped<IAuthorizationHandler, CanManageVisitRequestHandler>(
+    provider => new CanManageVisitRequestHandler(
+        provider.GetRequiredService<IEmployeeRepository>()
+        ));
+
 builder.Services.AddControllers();
 
 // --- Custom Token Authentication Configuration ---
@@ -61,13 +70,13 @@ builder.Services.AddAuthentication("SimpleTokenScheme") // Define a custom schem
 builder.Services.AddAuthorization(options =>
 {
     // --- Role-based Policies ---
-    options.AddPolicy("RequireEmployeeRole", policy => policy.RequireRole("Employee"));
-    options.AddPolicy("RequireHodRole", policy => policy.RequireRole("HOD"));
-    options.AddPolicy("RequireFacilityAdminRole", policy => policy.RequireRole("Facility Admin"));
-    options.AddPolicy("RequireSecurityDesk1Role", policy => policy.RequireRole("Security Desk 1"));
-    options.AddPolicy("RequireSecurityDesk2Role", policy => policy.RequireRole("Security Desk 2"));
-    options.AddPolicy("RequireSuperAdminRole", policy => policy.RequireRole("Super Administrator"));
-    options.AddPolicy("RequireFacilityAppAdminRole", policy => policy.RequireRole("Facility-based Application Administrator"));
+    options.AddPolicy("RequireEmployeeRole", policy => policy.RequireRole(EnumRole.Employee.GetDescription()));
+    options.AddPolicy("RequireHodRole", policy => policy.RequireRole(EnumRole.HOD.GetDescription()));
+    options.AddPolicy("RequireFacilityAdminRole", policy => policy.RequireRole(EnumRole.Facility_Admin.GetDescription()));
+    options.AddPolicy("RequireSecurityDesk1Role", policy => policy.RequireRole(EnumRole.Security_Desk1.GetDescription()));
+    options.AddPolicy("RequireSecurityDesk2Role", policy => policy.RequireRole(EnumRole.Security_Desk2.GetDescription()));
+    options.AddPolicy("RequireSuperAdminRole", policy => policy.RequireRole(EnumRole.Super_Administrator.GetDescription()));
+    options.AddPolicy("RequireFacilityAppAdminRole", policy => policy.RequireRole(EnumRole.Facility_based_Application_Administrator.GetDescription()));
 
     // --- Permission-based Policies (using custom "Permission" claim) ---
     options.AddPolicy("CanCreateVisitRequest", policy => policy.RequireClaim("Permission", "CREATE_VISIT_REQUEST"));
@@ -98,6 +107,30 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("CanManageDepartments", policy => policy.RequireClaim("Permission", "MANAGE_DEPARTMENTS"));
     options.AddPolicy("CanOverrideVisitStatus", policy => policy.RequireClaim("Permission", "OVERRIDE_VISIT_STATUS"));
     options.AddPolicy("CanManageFacilityData", policy => policy.RequireClaim("Permission", "MANAGE_FACILITY_DATA"));
+
+    // Policy for HOD
+    options.AddPolicy("HODPolicy", policy =>
+    {
+        policy.Requirements.Add(new CanManageVisitRequestRequirement(EnumRole.HOD.GetDescription()));
+    });
+
+    // Policy for Facility Admin
+    options.AddPolicy("FacilityAdminPolicy", policy =>
+    {
+        policy.Requirements.Add(new CanManageVisitRequestRequirement(EnumRole.Facility_Admin.GetDescription()));
+    });
+
+    // Policy for Security Desk 1
+    options.AddPolicy("SecurityDesk1Policy", policy =>
+    {
+        policy.Requirements.Add(new CanManageVisitRequestRequirement(EnumRole.Security_Desk1.GetDescription()));
+    });
+
+    // Policy for Security Desk 2
+    options.AddPolicy("SecurityDesk2Policy", policy =>
+    {
+        policy.Requirements.Add(new CanManageVisitRequestRequirement(EnumRole.Security_Desk2.GetDescription()));
+    });
 
 });
 

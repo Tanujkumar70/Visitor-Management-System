@@ -126,7 +126,7 @@ namespace VmsApi.Repositories
             vd.COMPANYVEHICLEOTHERDETAILS AS CompanyVehicleOtherDetails,
 
             -- Approval History (ah)
-            ah.HISTORYID AS ApprovalHistoryId,
+            ah.HISTORYID AS HistoryId,
             ah.VISITREQUESTID AS ApprovalHistory_VisitRequestId,
             ah.APPROVEREMPLOYEEID AS ApproverEmployeeId,
             ah.ACTION AS Action,
@@ -277,6 +277,7 @@ namespace VmsApi.Repositories
                                     FacilityId = (int)aheDynamic.AHE_FACILITYID,                                    
                                 };
                             }
+                           
                             existingRequest.ApprovalHistory.Add(ah);
                         }
 
@@ -285,7 +286,7 @@ namespace VmsApi.Repositories
                     new { RequestId = requestId }, // Parameter for the WHERE clause
                                                    // The splitOn values are the names of the columns that mark the start of a new object.
                                                    // These must match the aliases in the SQL query.
-                    splitOn: "RE_SystemGeneratedEmployeeID,LUE_SystemGeneratedEmployeeID,FacilityID,AssignmentID,EE_SystemGeneratedEmployeeID,VisitorID,VehicleID,ApprovalHistoryId,AHE_SystemGeneratedEmployeeID"
+                    splitOn: "RE_SystemGeneratedEmployeeID,LUE_SystemGeneratedEmployeeID,FacilityID,AssignmentID,EE_SystemGeneratedEmployeeID,VisitorID,VehicleID,HistoryId,AHE_SystemGeneratedEmployeeID"
                 );
 
                 return visitRequestDictionary.Values.FirstOrDefault();

@@ -24,9 +24,12 @@ namespace VmsApi.Services
         Task<bool> ResubmitVisitRequestAsync(int requestId, VisitRequestCreateDto updatedRequestDto, int requestingEmployeeSystemGeneratedId);
         Task<bool> CancelVisitRequestAsync(ApprovalActionDto actionDto, int requestingEmployeeSystemGeneratedId);
         Task<bool> ForwardVisitRequestToFacilityAdminAsync(ApprovalActionDto actionDto, int hodEmployeeSystemGeneratedId);
-        Task<bool> ForwardVisitRequestToSecurityDesk1Async(ApprovalActionDto actionDto, int facilityAdminEmployeeSystemGeneratedId);
+        Task<bool> ApproveVisitRequestByFacilityAdminAsync(ApprovalActionDto actionDto, int facilityAdminEmployeeSystemGeneratedId);
+        Task<bool> RejectVisitRequestByFacilityAdminAsync(ApprovalActionDto actionDto, int hodEmployeeSystemGeneratedId);
         Task<bool> CaptureVisitorPhotoAndForwardToSecurityDesk2Async(ApprovalActionDto actionDto, int securityDesk1EmployeeSystemGeneratedId);
+        Task<bool> RejectVisitRequestBySecurityDesk1Async(ApprovalActionDto actionDto, int securityDesk1EmployeeSystemGeneratedId);
         Task<bool> ApproveVisitRequestBySecurityDesk2Async(ApprovalActionDto actionDto, int securityDesk2EmployeeSystemGeneratedId);
+        Task<bool> RejectVisitRequestBySecurityDesk2Async(ApprovalActionDto actionDto, int securityDesk2EmployeeSystemGeneratedId);
 
         // Dashboard Methods
         Task<IEnumerable<VisitRequestSummaryDto>> GetPendingRequestsForHodDashboardAsync(int hodEmployeeSystemGeneratedId);
@@ -417,24 +420,24 @@ namespace VmsApi.Services
             }
 
             // Verify the HOD is authorized for this department
-            var hod = await _employeeRepository.GetEmployeeByIdAsync(hodEmployeeSystemGeneratedId);
-            if (hod == null)
-            {
-                throw new ApplicationException("HOD Not Found");
-            }
+            //var hod = await _employeeRepository.GetEmployeeByIdAsync(hodEmployeeSystemGeneratedId);
+            //if (hod == null)
+            //{
+            //    throw new ApplicationException("HOD Not Found");
+            //}
             
-            if (hod != null && hod.EmployeeDepartments != null)
-            {
-                if (hod.FacilityId != visitRequest.RequestingEmployee.FacilityId)
-                {
-                    throw new UnauthorizedAccessException("Employee is not authorized to approve requests for this facility.");
-                }
+            //if (hod != null && hod.EmployeeDepartments != null)
+            //{
+            //    if (hod.FacilityId != visitRequest.RequestingEmployee.FacilityId)
+            //    {
+            //        throw new UnauthorizedAccessException("Employee is not authorized to approve requests for this facility.");
+            //    }
 
-                if (!hod.EmployeeDepartments.Exists(x => x.DepartmentId == visitRequest.DepartmentId && x.IsHod == true))
-                {
-                    throw new UnauthorizedAccessException("Employee is not authorized to approve requests for this department.");
-                }                
-            }
+            //    if (!hod.EmployeeDepartments.Exists(x => x.DepartmentId == visitRequest.DepartmentId && x.IsHod == true))
+            //    {
+            //        throw new UnauthorizedAccessException("Employee is not authorized to approve requests for this department.");
+            //    }                
+            //}
 
             string previousStatus = visitRequest.CurrentStatus;
             string newStatus = EnumVisitRequestStatus.Pending_Facility_Admin_Approval.GetDescription();
@@ -480,23 +483,23 @@ namespace VmsApi.Services
                 throw new ApplicationException("Visit request not found or not in 'Pending HOD Approval' status.");
             }
 
-            var hod = await _employeeRepository.GetEmployeeByIdAsync(hodEmployeeSystemGeneratedId);
-            if (hod == null)
-            {
-                throw new ApplicationException("HOD Not Found");
-            }
+            //var hod = await _employeeRepository.GetEmployeeByIdAsync(hodEmployeeSystemGeneratedId);
+            //if (hod == null)
+            //{
+            //    throw new ApplicationException("HOD Not Found");
+            //}
 
-            if (hod != null && hod.EmployeeDepartments != null)
-            {
-                if (hod.FacilityId != visitRequest.RequestingEmployee.FacilityId)
-                {
-                    throw new UnauthorizedAccessException("Employee is not authorized to reject requests for this facility.");
-                }
-                if (!hod.EmployeeDepartments.Exists(x => x.DepartmentId == visitRequest.DepartmentId && x.IsHod == true))
-                {
-                    throw new UnauthorizedAccessException("Employee is not authorized to reject requests for this department.");
-                }
-            }
+            //if (hod != null && hod.EmployeeDepartments != null)
+            //{
+            //    if (hod.FacilityId != visitRequest.RequestingEmployee.FacilityId)
+            //    {
+            //        throw new UnauthorizedAccessException("Employee is not authorized to reject requests for this facility.");
+            //    }
+            //    if (!hod.EmployeeDepartments.Exists(x => x.DepartmentId == visitRequest.DepartmentId && x.IsHod == true))
+            //    {
+            //        throw new UnauthorizedAccessException("Employee is not authorized to reject requests for this department.");
+            //    }
+            //}
 
             string previousStatus = visitRequest.CurrentStatus;
             string newStatus = EnumVisitRequestStatus.Rejected_by_HOD.GetDescription();
@@ -540,7 +543,7 @@ namespace VmsApi.Services
             return await ApproveVisitRequestByHodAsync(actionDto, hodEmployeeSystemGeneratedId);
         }
 
-        public async Task<bool> ForwardVisitRequestToSecurityDesk1Async(ApprovalActionDto actionDto, int facilityAdminEmployeeSystemGeneratedId)
+        public async Task<bool> ApproveVisitRequestByFacilityAdminAsync(ApprovalActionDto actionDto, int facilityAdminEmployeeSystemGeneratedId)
         {
             using (IDbConnection connection = new OracleConnection(_connectionString))
             {
@@ -550,16 +553,10 @@ namespace VmsApi.Services
                     try
                     {
                         var visitRequest = await _visitRequestRepository.GetVisitRequestByIdAsync(actionDto.RequestId);
-                        if (visitRequest == null || visitRequest.CurrentStatus != "Pending Facility Admin Approval")
+                        if (visitRequest == null || visitRequest.CurrentStatus != EnumVisitRequestStatus.Pending_Facility_Admin_Approval.GetDescription())
                         {
                             throw new ApplicationException("Visit request not found or not in 'Pending Facility Admin Approval' status.");
-                        }
-
-                        var facilityAdmin = await _employeeRepository.GetEmployeeByIdAsync(facilityAdminEmployeeSystemGeneratedId);
-                        if (facilityAdmin == null || facilityAdmin.FacilityId != visitRequest.FacilityId || facilityAdmin.Roles.Exists(x => x != "Facility Admin"))
-                        {
-                            throw new UnauthorizedAccessException("Employee is not authorized as Facility Admin for this facility.");
-                        }
+                        }                       
 
                         string previousStatus = visitRequest.CurrentStatus;
                         string newStatus = EnumVisitRequestStatus.Pending_SecurityDesk1_Approval.GetDescription();
@@ -583,14 +580,23 @@ namespace VmsApi.Services
                     catch (Exception ex)
                     {
                         transaction.Rollback();
-                        throw new ApplicationException("Failed to forward visit request to Security Desk 1.", ex);
+                        throw new ApplicationException("Failed to approve visit request by Facility Admin.", ex);
                     }
                 }
             }
         }
 
-        public async Task<bool> CaptureVisitorPhotoAndForwardToSecurityDesk2Async(ApprovalActionDto actionDto, int securityDesk1EmployeeSystemGeneratedId)
+        public async Task<bool> RejectVisitRequestByFacilityAdminAsync(ApprovalActionDto actionDto, int facilityadminEmployeeSystemGeneratedId)
         {
+
+            var visitRequest = await _visitRequestRepository.GetVisitRequestByIdAsync(actionDto.RequestId);
+            if (visitRequest == null || visitRequest.CurrentStatus != EnumVisitRequestStatus.Pending_Facility_Admin_Approval.GetDescription())
+            {
+                throw new ApplicationException("Visit request not found or not in 'Pending Facility Admin Approval' status.");
+            }
+
+            string previousStatus = visitRequest.CurrentStatus;
+            string newStatus = EnumVisitRequestStatus.Rejected_by_Facility_Admin.GetDescription();
             using (IDbConnection connection = new OracleConnection(_connectionString))
             {
                 connection.Open();
@@ -598,29 +604,62 @@ namespace VmsApi.Services
                 {
                     try
                     {
-                        var visitRequest = await _visitRequestRepository.GetVisitRequestByIdAsync(actionDto.RequestId);
-                        if (visitRequest == null || visitRequest.CurrentStatus != "Pending Security Desk 1 Action")
-                        {
-                            throw new ApplicationException("Visit request not found or not in 'Pending Security Desk 1 Action' status.");
-                        }
+                        await _visitRequestRepository.UpdateVisitRequestStatusAndLastUpdatedAsync(actionDto.RequestId, newStatus, facilityadminEmployeeSystemGeneratedId, transaction);
 
-                        var securityDesk1 = await _employeeRepository.GetEmployeeByIdAsync(securityDesk1EmployeeSystemGeneratedId);
-                        if (securityDesk1 == null || securityDesk1.Roles.Exists(x => x != "Security Desk 1"))
+                        await _approvalHistoryRepository.AddApprovalHistoryAsync(new ApprovalHistory
                         {
-                            throw new UnauthorizedAccessException("Employee is not authorized as Security Desk 1.");
-                        }
+                            VisitRequestId = actionDto.RequestId,
+                            ApproverEmployeeId = facilityadminEmployeeSystemGeneratedId,
+                            Action = EnumVisitRequestAction.Rejected_by_Facility_Admin.GetDescription(),
+                            Comments = actionDto.Comments,
+                            Timestamp = DateTime.Now,
+                            PreviousStatus = previousStatus,
+                            NewStatus = newStatus
+                        }, transaction);
 
-                        if (!actionDto.VisitorId.HasValue || string.IsNullOrEmpty(actionDto.VisitorPhotoUrl))
-                        {
-                            throw new ArgumentException("Visitor ID and Photo URL are required for photo capture.");
-                        }
+                        transaction.Commit();
+                        return true;
+                    }
+                    catch (Exception ex)
+                    {
+                        transaction.Rollback();
+                        throw new ApplicationException("Failed to reject visit request by Facility Admin.", ex);
+                    }
+                }
+            }
+        }
 
-                        // Update visitor photo
-                        var visitor = await _visitorRepository.GetVisitorByIdAsync(actionDto.VisitorId.Value);
-                        if (visitor == null || visitor.VisitRequestId != actionDto.RequestId)
-                        {
-                            throw new ApplicationException("Visitor not found for the given request.");
-                        }
+        public async Task<bool> CaptureVisitorPhotoAndForwardToSecurityDesk2Async(ApprovalActionDto actionDto, int securityDesk1EmployeeSystemGeneratedId)
+        {
+            var visitRequest = await _visitRequestRepository.GetVisitRequestByIdAsync(actionDto.RequestId);
+            if (visitRequest == null || visitRequest.CurrentStatus != EnumVisitRequestStatus.Pending_SecurityDesk1_Approval.GetDescription())
+            {
+                throw new ApplicationException("Visit request not found or not in 'Pending Security Desk 1 Action' status.");
+            }
+
+            var allowedMimeTypes = new[] { ".jpeg", ".jpg", ".png" };            
+
+            if (!actionDto.VisitorId.HasValue || string.IsNullOrEmpty(actionDto.VisitorPhotoUrl))
+            {
+                throw new ApplicationException("Visitor Photo is required.");
+            }
+            if (!allowedMimeTypes.Contains(Path.GetExtension(actionDto.VisitorPhotoUrl)))
+            {
+                throw new ApplicationException("Invalid file type for visitor. Only JPG, JPEG, and PNG files are allowed.");
+            }
+            var visitor = await _visitorRepository.GetVisitorByIdAsync(actionDto.VisitorId.Value);
+            if (visitor == null || visitor.VisitRequestId != actionDto.RequestId)
+            {
+                throw new ApplicationException("Visitor not found for the given request.");
+            }
+            using (IDbConnection connection = new OracleConnection(_connectionString))
+            {
+                connection.Open();
+                using (IDbTransaction transaction = connection.BeginTransaction())
+                {
+                    try
+                    {                       
+                        // Update visitor photo                       
                         await _visitorRepository.UpdateVisitorPhotoAsync(actionDto.VisitorId.Value, actionDto.VisitorPhotoUrl, transaction);
 
                         string previousStatus = visitRequest.CurrentStatus;
@@ -633,7 +672,7 @@ namespace VmsApi.Services
                             VisitRequestId = actionDto.RequestId,
                             ApproverEmployeeId = securityDesk1EmployeeSystemGeneratedId,
                             Action = EnumVisitRequestAction.Forwarded_to_SecurityDesk2.GetDescription(),
-                            Comments = $"Visitor ID {actionDto.VisitorId.Value} photo captured. " + actionDto.Comments,
+                            Comments = actionDto.Comments,
                             Timestamp = DateTime.Now,
                             PreviousStatus = previousStatus,
                             NewStatus = newStatus
@@ -651,8 +690,17 @@ namespace VmsApi.Services
             }
         }
 
-        public async Task<bool> ApproveVisitRequestBySecurityDesk2Async(ApprovalActionDto actionDto, int securityDesk2EmployeeSystemGeneratedId)
+        public async Task<bool> RejectVisitRequestBySecurityDesk1Async(ApprovalActionDto actionDto, int securityDesk1EmployeeSystemGeneratedId)
         {
+
+            var visitRequest = await _visitRequestRepository.GetVisitRequestByIdAsync(actionDto.RequestId);
+            if (visitRequest == null || visitRequest.CurrentStatus != EnumVisitRequestStatus.Pending_SecurityDesk1_Approval.GetDescription())
+            {
+                throw new ApplicationException("Visit request not found or not in 'Pending Security Desk 1 Action' status.");
+            }
+
+            string previousStatus = visitRequest.CurrentStatus;
+            string newStatus = EnumVisitRequestStatus.Rejected_by_SecurityDesk1.GetDescription();
             using (IDbConnection connection = new OracleConnection(_connectionString))
             {
                 connection.Open();
@@ -660,18 +708,46 @@ namespace VmsApi.Services
                 {
                     try
                     {
-                        var visitRequest = await _visitRequestRepository.GetVisitRequestByIdAsync(actionDto.RequestId);
-                        if (visitRequest == null || visitRequest.CurrentStatus != "Pending Security Desk 2 Approval")
-                        {
-                            throw new ApplicationException("Visit request not found or not in 'Pending Security Desk 2 Approval' status.");
-                        }
+                        await _visitRequestRepository.UpdateVisitRequestStatusAndLastUpdatedAsync(actionDto.RequestId, newStatus, securityDesk1EmployeeSystemGeneratedId, transaction);
 
-                        var securityDesk2 = await _employeeRepository.GetEmployeeByIdAsync(securityDesk2EmployeeSystemGeneratedId);
-                        if (securityDesk2 == null || securityDesk2.Roles.Exists(x => x != "Security Desk 2"))
+                        await _approvalHistoryRepository.AddApprovalHistoryAsync(new ApprovalHistory
                         {
-                            throw new UnauthorizedAccessException("Employee is not authorized as Security Desk 2.");
-                        }
+                            VisitRequestId = actionDto.RequestId,
+                            ApproverEmployeeId = securityDesk1EmployeeSystemGeneratedId,
+                            Action = EnumVisitRequestAction.Rejected_by_SecurityDesk1.GetDescription(),
+                            Comments = actionDto.Comments,
+                            Timestamp = DateTime.Now,
+                            PreviousStatus = previousStatus,
+                            NewStatus = newStatus
+                        }, transaction);
 
+                        transaction.Commit();
+                        return true;
+                    }
+                    catch (Exception ex)
+                    {
+                        transaction.Rollback();
+                        throw new ApplicationException("Failed to reject visit request by Security Desk 1.", ex);
+                    }
+                }
+            }
+        }
+
+        public async Task<bool> ApproveVisitRequestBySecurityDesk2Async(ApprovalActionDto actionDto, int securityDesk2EmployeeSystemGeneratedId)
+        {
+            var visitRequest = await _visitRequestRepository.GetVisitRequestByIdAsync(actionDto.RequestId);
+            if (visitRequest == null || visitRequest.CurrentStatus != EnumVisitRequestStatus.Pending_SecurityDesk2_Approval.GetDescription())
+            {
+                throw new ApplicationException("Visit request not found or not in 'Pending Security Desk 2 Approval' status.");
+            }            
+
+            using (IDbConnection connection = new OracleConnection(_connectionString))
+            {
+                connection.Open();
+                using (IDbTransaction transaction = connection.BeginTransaction())
+                {
+                    try
+                    {                        
                         string previousStatus = visitRequest.CurrentStatus;
                         string newStatus = EnumVisitRequestStatus.Approved.GetDescription();
 
@@ -695,6 +771,49 @@ namespace VmsApi.Services
                     {
                         transaction.Rollback();
                         throw new ApplicationException("Failed to approve visit request by Security Desk 2.", ex);
+                    }
+                }
+            }
+        }
+
+        public async Task<bool> RejectVisitRequestBySecurityDesk2Async(ApprovalActionDto actionDto, int securityDesk2EmployeeSystemGeneratedId)
+        {
+
+            var visitRequest = await _visitRequestRepository.GetVisitRequestByIdAsync(actionDto.RequestId);
+            if (visitRequest == null || visitRequest.CurrentStatus != EnumVisitRequestStatus.Pending_SecurityDesk2_Approval.GetDescription())
+            {
+                throw new ApplicationException("Visit request not found or not in 'Pending Security Desk 2 Action' status.");
+            }
+
+            string previousStatus = visitRequest.CurrentStatus;
+            string newStatus = EnumVisitRequestStatus.Rejected_by_SecurityDesk2.GetDescription();
+            using (IDbConnection connection = new OracleConnection(_connectionString))
+            {
+                connection.Open();
+                using (IDbTransaction transaction = connection.BeginTransaction())
+                {
+                    try
+                    {
+                        await _visitRequestRepository.UpdateVisitRequestStatusAndLastUpdatedAsync(actionDto.RequestId, newStatus, securityDesk2EmployeeSystemGeneratedId, transaction);
+
+                        await _approvalHistoryRepository.AddApprovalHistoryAsync(new ApprovalHistory
+                        {
+                            VisitRequestId = actionDto.RequestId,
+                            ApproverEmployeeId = securityDesk2EmployeeSystemGeneratedId,
+                            Action = EnumVisitRequestAction.Rejected_by_SecurityDesk2.GetDescription(),
+                            Comments = actionDto.Comments,
+                            Timestamp = DateTime.Now,
+                            PreviousStatus = previousStatus,
+                            NewStatus = newStatus
+                        }, transaction);
+
+                        transaction.Commit();
+                        return true;
+                    }
+                    catch (Exception ex)
+                    {
+                        transaction.Rollback();
+                        throw new ApplicationException("Failed to reject visit request by Security Desk 2.", ex);
                     }
                 }
             }

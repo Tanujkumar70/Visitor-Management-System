@@ -6,6 +6,7 @@ using Vms.Models;
 using Vms.Models.DTO;
 using VmsApi.Services;
 using Microsoft.AspNetCore.Http;
+using VmsApi.Filters;
 
 namespace VmsApi.Controllers
 {
@@ -144,6 +145,7 @@ namespace VmsApi.Controllers
         [HttpPut("approve/hod")]
         [Authorize(Policy = "CanApproveVisitRequest")] // Policy for approval
         [Authorize(Policy = "RequireHodRole")] // Ensure only HODs can call this
+        [AuthorizeVisitRequestManagement("HODPolicy")]
         [ProducesResponseType(typeof(string), StatusCodes.Status200OK)] 
         [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))] 
         [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))] 
@@ -182,6 +184,7 @@ namespace VmsApi.Controllers
         [HttpPut("reject/hod")]
         [Authorize(Policy = "CanRejectVisitRequest")] // Policy for rejection
         [Authorize(Policy = "RequireHodRole")]
+        [AuthorizeVisitRequestManagement("HODPolicy")]
         [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))]
         [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
@@ -220,6 +223,7 @@ namespace VmsApi.Controllers
         [HttpPut("approve/facilityadmin")]
         [Authorize(Policy = "CanApproveVisitRequest")] // Or a more specific policy like CanForwardToSecurity
         [Authorize(Policy = "RequireFacilityAdminRole")]
+        [AuthorizeVisitRequestManagement("FacilityAdminPolicy")]
         [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))]
         [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
@@ -229,7 +233,7 @@ namespace VmsApi.Controllers
             try
             {
                 var facilityAdminId = GetCurrentEmployeeSystemGeneratedId();
-                var success = await _visitRequestService.ForwardVisitRequestToSecurityDesk1Async(actionDto, facilityAdminId);
+                var success = await _visitRequestService.ApproveVisitRequestByFacilityAdminAsync(actionDto, facilityAdminId);
                 if (success)
                 {
                     return Ok(new { message = "Visit request forwarded to Security Desk 1." });
@@ -253,6 +257,7 @@ namespace VmsApi.Controllers
         [HttpPut("reject/facilityadmin")]
         [Authorize(Policy = "CanRejectVisitRequest")] // Policy for rejection
         [Authorize(Policy = "RequireFacilityAdminRole")]
+        [AuthorizeVisitRequestManagement("FacilityAdminPolicy")]
         [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))]
         [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
@@ -260,12 +265,12 @@ namespace VmsApi.Controllers
         public async Task<IActionResult> RejectVisitRequestByFacilityAdmin([FromBody] ApprovalActionDto actionDto)
         {
             try
-            {
-                var hodEmployeeId = GetCurrentEmployeeSystemGeneratedId();
-                var success = await _visitRequestService.RejectVisitRequestByHodAsync(actionDto, hodEmployeeId);
+            {                
+                var facilityAdminId = GetCurrentEmployeeSystemGeneratedId();
+                var success = await _visitRequestService.RejectVisitRequestByFacilityAdminAsync(actionDto, facilityAdminId);
                 if (success)
                 {
-                    return Ok(new { message = "Visit request rejected by HOD." });
+                    return Ok(new { message = "Visit request rejected by Facility Admin." });
                 }
                 return BadRequest(new { message = "Failed to reject visit request." });
             }
@@ -288,9 +293,14 @@ namespace VmsApi.Controllers
         /// </summary>
         /// <param name="actionDto">Action details including visitor ID and photo URL.</param>
         /// <returns>Confirmation of action.</returns>
-        [HttpPut("{id}/capturephoto/forward/securitydesk2")]
+        [HttpPut("approve/securitydesk1")]
         [Authorize(Policy = "CanPerformInitialSecurityCheck")] // Policy for Security Desk 1
         [Authorize(Policy = "RequireSecurityDesk1Role")]
+        [AuthorizeVisitRequestManagement("SecurityDesk1Policy")]
+        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))]
+        [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
+        [ProducesResponseType(500)]
         public async Task<IActionResult> CaptureVisitorPhotoAndForwardToSecurityDesk2([FromBody] ApprovalActionDto actionDto)
         {
             try
@@ -317,14 +327,53 @@ namespace VmsApi.Controllers
             }
         }
 
+        [HttpPut("reject/securitydesk1")]
+        [Authorize(Policy = "CanPerformInitialSecurityCheck")] // Policy for rejection
+        [Authorize(Policy = "RequireSecurityDesk1Role")]
+        [AuthorizeVisitRequestManagement("SecurityDesk1Policy")]
+        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))]
+        [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
+        [ProducesResponseType(500)]
+        public async Task<IActionResult> RejectVisitRequestBySecurityDesk1([FromBody] ApprovalActionDto actionDto)
+        {
+            try
+            {
+                var securityDesk1Id = GetCurrentEmployeeSystemGeneratedId();
+                var success = await _visitRequestService.RejectVisitRequestBySecurityDesk1Async(actionDto, securityDesk1Id);
+                if (success)
+                {
+                    return Ok(new { message = "Visit request rejected by security Desk 1." });
+                }
+                return BadRequest(new { message = "Failed to reject visit request." });
+            }
+            catch (ApplicationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Problem(detail: ex.Message, statusCode: StatusCodes.Status403Forbidden);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "An error occurred while rejecting the visit request.", details = ex.Message });
+            }
+        }
+
         /// <summary>
         /// Security Desk 2 approves a visit request.
         /// </summary>
         /// <param name="actionDto">Action details including remarks.</param>
         /// <returns>Confirmation of approval.</returns>
-        [HttpPut("{id}/approve/securitydesk2")]
+        [HttpPut("approve/securitydesk2")]
         [Authorize(Policy = "CanPerformFinalSecurityApproval")] // Policy for Security Desk 2
         [Authorize(Policy = "RequireSecurityDesk2Role")]
+        [AuthorizeVisitRequestManagement("SecurityDesk2Policy")]
+        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))]
+        [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
+        [ProducesResponseType(500)]
         public async Task<IActionResult> ApproveVisitRequestBySecurityDesk2([FromBody] ApprovalActionDto actionDto)
         {
             try
@@ -351,14 +400,51 @@ namespace VmsApi.Controllers
             }
         }
 
+        [HttpPut("reject/securitydesk2")]
+        [Authorize(Policy = "CanPerformFinalSecurityApproval")] // Policy for Security Desk 2
+        [Authorize(Policy = "RequireSecurityDesk2Role")]
+        [AuthorizeVisitRequestManagement("SecurityDesk2Policy")]
+        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))]
+        [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
+        [ProducesResponseType(500)]
+        public async Task<IActionResult> RejectVisitRequestBySecurityDesk2([FromBody] ApprovalActionDto actionDto)
+        {
+            try
+            {
+                var securityDesk2Id = GetCurrentEmployeeSystemGeneratedId();
+                var success = await _visitRequestService.RejectVisitRequestBySecurityDesk2Async(actionDto, securityDesk2Id);
+                if (success)
+                {
+                    return Ok(new { message = "Visit request rejected by security Desk 2." });
+                }
+                return BadRequest(new { message = "Failed to reject visit request." });
+            }
+            catch (ApplicationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Problem(detail: ex.Message, statusCode: StatusCodes.Status403Forbidden);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "An error occurred while rejecting the visit request.", details = ex.Message });
+            }
+        }
+
         /// <summary>
         /// Returns a visit request to the requesting employee for clarification.
         /// Can be initiated by HOD, Facility Admin, Security Desk 1 or 2.
         /// </summary>
         /// <param name="actionDto">Action details including remarks.</param>
         /// <returns>Confirmation of action.</returns>
-        [HttpPut("{id}/returnforclarification")]
+        [HttpPut("/returnforclarification")]
         [Authorize(Policy = "CanReturnVisitRequestForClarification")] // Generic policy for returning
+
+        [Authorize(Policy = "RequireFacilityAdminRole")]
+        [AuthorizeVisitRequestManagement("FacilityAdminPolicy")]
         public async Task<IActionResult> ReturnVisitRequestForClarification([FromBody] ApprovalActionDto actionDto)
         {
             try
