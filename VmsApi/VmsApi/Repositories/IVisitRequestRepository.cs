@@ -17,7 +17,7 @@ namespace VmsApi.Repositories
         Task UpdateVisitRequestStatusAndLastUpdatedAsync(int requestId, string newStatus, int lastUpdatedByEmployeeId, IDbTransaction transaction);
 
         // Dashboard specific methods
-        Task<IEnumerable<VisitRequest>> GetVisitRequestsByStatusAndDepartmentAsync(string status, int departmentId);
+        Task<IEnumerable<VisitRequest>> GetVisitRequestsByStatusAndDepartmentAsync(string status, int departmentId, int facilityId);
         Task<IEnumerable<VisitRequest>> GetVisitRequestsByStatusAndFacilityAsync(string status, int facilityId);
         Task<IEnumerable<VisitRequest>> GetVisitRequestsByStatusAsync(string status); // For Security Desk
         Task<IEnumerable<VisitRequest>> GetOwnVisitRequestsAsync(int requestingEmployeeId);
@@ -544,7 +544,7 @@ namespace VmsApi.Repositories
             await transaction.Connection.ExecuteAsync(sql, new { NewStatus = newStatus, LastUpdatedByEmployeeId = lastUpdatedByEmployeeId, RequestId = requestId }, transaction: transaction);
         }
 
-        public async Task<IEnumerable<VisitRequest>> GetVisitRequestsByStatusAndDepartmentAsync(string status, int departmentId)
+        public async Task<IEnumerable<VisitRequest>> GetVisitRequestsByStatusAndDepartmentAsync(string status, int departmentId, int facilityId)
         {
             var sql = @"
                 SELECT
@@ -567,7 +567,7 @@ namespace VmsApi.Repositories
                 JOIN FACILITY tf ON vr.FACILITYID = tf.FACILITYID
                 LEFT JOIN VISITOR v ON vr.REQUESTID = v.VISITREQUESTID
                 LEFT JOIN VEHICLEDETAILS vd ON vr.REQUESTID = vd.VISITREQUESTID
-                WHERE vr.CURRENTSTATUS = :Status AND vr.DEPARTMENTID = :DepartmentId";
+                WHERE vr.CURRENTSTATUS = :Status AND vr.DEPARTMENTID = :DepartmentId AND vr.FACILITYID= :FacilityId";
 
             using (var connection = CreateConnection())
             {
@@ -591,7 +591,7 @@ namespace VmsApi.Repositories
                         }
                         return existingRequest;
                     },
-                    new { Status = status, DepartmentId = departmentId },
+                    new { Status = status, DepartmentId = departmentId, FacilityId = facilityId },
                     splitOn: "SystemGeneratedEmployeeId,FacilityId,VisitorId,VehicleId"
                 );
                 return visitRequestDictionary.Values;
