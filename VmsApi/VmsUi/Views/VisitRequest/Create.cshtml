@@ -1,0 +1,302 @@
+﻿@{
+    ViewData["Title"] = "Create New Request";
+}
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">New Visit Request Details</h6>
+    </div>
+    <div class="card-body">
+        <form asp-controller="VisitRequest" asp-action="Create" method="post">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group"><label>Purpose of Visit <span class="text-danger">*</span></label><input type="text" class="form-control" name="PurposeOfVisit" maxlength="100" required></div>
+                    <div class="form-group"><label>Date of Visit <span class="text-danger">*</span></label><input type="date" class="form-control" name="DateOfVisit" required></div>
+                    <div class="form-group"><label>Time of Visit <span class="text-danger"></span></label><input type="time" class="form-control" name="TimeOfVisit" ></div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="targetFacility">Target Facility <span class="text-danger">*</span></label>
+                        <select class="form-control" name="TargetFacility" id="targetFacility" required>
+                            <option value="">-- Select a Facility --</option>
+                            <option value="101">Main Campus</option>
+                            <option value="102">West Wing</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>Place of Visit <span class="text-danger">*</span></label><input type="text" class="form-control" name="PlaceOfVisit" maxlength="100" required></div>
+                    <div class="form-group"><label>Remarks <span class="text-danger"> </span></label><input type="text" class="form-control" name="Remarks" maxlength="100" required></div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-6"><div class="form-group"><label>Emergency Contact (Optional)</label><input type="text" class="form-control" maxlength="15" name="EmergencyContact"></div></div>
+            </div>
+
+            <hr class="mt-4 mb-4" />
+            <h4 class="text-center mb-4">Escort Assignment</h4>Remarks
+            <div class="row">
+                <div class="col-md-4"><div class="form-group"><label>Escort Emp Name <span class="text-danger">*</span></label><input type="text" class="form-control" id="escortName" placeholder="Type at least 4 letters..." required></div></div>
+                <div class="col-md-4"><div class="form-group"><label>Employee Name</label><input type="text" class="form-control" id="escortUserId" readonly></div></div>
+                <div class="col-md-4"><div class="form-group"><label>Employee ID</label><input type="text" class="form-control" id="escortEmployeeId" readonly><input type="hidden" name="EscortSystemGeneratedEmployeeId" id="escortSystemId"></div></div>
+            </div>
+
+            <hr class="mt-4 mb-4" />
+            <div id="visitor-form-section">
+                <h4 class="text-center mb-4">Visitor Details</h4>
+                <div class="row">
+                    <div class="col-md-4"><div class="form-group"><label>Visitor Name <span class="text-danger">*</span></label><input type="text" class="form-control" id="visitorName" required></div></div>
+                    <div class="col-md-4"><div class="form-group"><label>Contact No <span class="text-danger">*</span></label><input type="text" class="form-control" id="visitorContact" required></div></div>
+                    <div class="col-md-4"><div class="form-group"><label>Gender <span class="text-danger">*</span></label><select class="form-control" id="visitorGender" required><option>Male</option><option>Female</option><option>Other</option></select></div></div>
+                </div>
+                <div class="row">
+                    <div class="col-md-4"><div class="form-group"><label>Visitor Address<span class="text-danger">*</span></label><textarea class="form-control" id="visitorAddress" rows="1" ></textarea></div></div>
+                    <div class="col-md-4"><div class="form-group"><label>Nationality<span class="text-danger">*</span></label><input type="text" class="form-control" id="visitorNationality" ></div></div>
+                    <div class="col-md-4"><div class="form-group"><label>Email</label><input type="email" class="form-control" id="visitorEmail"></div></div>
+                </div>
+                <h6>Attach ID Proof</h6>
+                <div class="row">
+                    <div class="col-md-4"><div class="form-group"><label>ID Card Type <span class="id-proof-star" style="color:red">*</span></label><select class="form-control" id="visitorIdType"><option>Aadhar Card</option><option>Voter ID</option><option>Driving License</option><option>Passport</option><option>Visa</option><option>Pan Card</option></select></div></div>
+                    <div class="col-md-4"><div class="form-group"><label>ID No <span class="id-proof-star" style="color:red">*</span></label><input type="text" class="form-control" id="visitorIdNumber"></div></div>
+                    <div class="col-md-4"><div class="form-group"><label>Upload ID (PDF only)<span class="id-proof-star" style="color:red">*</span></label><input type="file" class="form-control-file" id="visitorIdProof" accept=".pdf"></div></div>
+                </div>
+                <button type="button" id="addVisitorBtn" class="btn btn-info">Add Visitor</button>
+            </div>
+            <input type="hidden" name="VisitorsJson" id="visitorsJsonInput" />
+            <div id="visitorsList" class="mt-4"></div>
+
+            <hr class="mt-4 mb-4" />
+            <h4 class="text-center mb-4">Vehicle Details</h4>
+            <div id="vehicle-details-form">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label for="vehicleType">Vehicle Type<span class="text-danger">*</span></label>
+                            <select class="form-control" name="VehicleType" id="vehicleType" required>
+                                <option value="self">Self Drive</option>
+                                <option value="taxi">Taxi</option>
+                                <option value="company">Company Provided Vehicle</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-4" id="vehno">
+                        <div class="form-group">
+                            <label>Vehicle No <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="VehicleNumber" required>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label>Driver Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="driverName" name="DriverName"required>
+                        </div>
+                    </div>
+                </div>
+                <div class="row vehicle-uploads">
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label>Driver Contact <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="DriverContact" maxlength="100" required>
+                        </div>
+                    </div>
+                    <div class="col-md-4 driver-photo-upload">
+                        <div class="form-group">
+                            <label>Driving Licence Upload<span class="text-danger">*</span></label>
+                            <input type="file" class="form-control-file" name="DriverPhoto" required>
+                        </div>
+                    </div>
+                    <div class="col-md-4 rc-upload">
+                        <div class="form-group">
+                            <label>RC Upload <span class="text-danger">*</span></label>
+                            <input type="file" class="form-control-file" name="RCDoc" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-4" id="taxiFields" style="display: none;">
+                        <div class="form-group">
+                            <label>Taxi Company Name </label>
+                            <input type="text" class="form-control" name="TaxiCompanyName">
+                        </div>
+                        <div class="form-group">
+                            <label>Taxi Driver ID Proof <span class="text-danger">*</span></label>
+                            <input type="file" class="form-control-file" name="TaxiDriverIdProof" accept=".pdf" required>
+                        </div>
+                    </div>
+                    <div class="col-md-4" id="companyVehicleFields" style="display: none;">
+                        <div class="form-group">
+                            <label>Company Vehicle Details</label>
+                            <textarea class="form-control" name="CompanyVehicleDetails" rows="3"></textarea>
+                        </div>
+                    </div>
+                    <div class="col-md-4 other-docs-upload">
+                        <div class="form-group">
+                            <label>Other Docs (Optional)</label>
+                            <input type="file" class="form-control-file" name="OtherDocs">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <hr class="mt-4" />
+            <button type="submit" class="btn btn-primary">Submit Request</button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.12.1/themes/base/jquery-ui.css">
+    <script src="https://code.jquery.com/ui/1.12.1/jquery-ui.js"></script>
+    
+    <script>
+    $(document).ready(function () {
+        // --- Escort Autocomplete Logic ---
+        $("#escortName").autocomplete({
+            source: function (request, response) {
+                let facilityId = $('#targetFacility').val();
+                if (!facilityId) {
+                    alert('Please select a Target Facility first.');
+                    return;
+                }
+                if (request.term.length >= 4) {
+                    $.ajax({
+                        url: "http://localhost:5002/api/Employees/Search", // Make sure this port is correct
+                        dataType: "json",
+                        data: { query: request.term, facilityId: facilityId },
+                        success: function (data) {
+                            response($.map(data, function (item) {
+                                return {
+                                    label: item.name,
+                                    value: item.name,
+                                    userId: item.systemGeneratedEmployeeId,
+                                    employeeId: item.employeeId
+                                };
+                            }));
+                        }
+                    });
+                }
+            },
+            minLength: 4,
+            select: function (event, ui) {
+                $("#escortUserId").val(ui.item.userId);
+                $("#escortEmployeeId").val(ui.item.employeeId);
+                $("#escortSystemId").val(ui.item.userId);
+            }
+        });
+
+        // --- Add/Remove Visitor Logic ---
+        let visitors = [];
+        function renderVisitors() {
+            const listElement = $('#visitorsList');
+            listElement.empty();
+            if (visitors.length > 0) {
+                const table = $('<table class="table table-bordered"><thead><tr><th>Name</th><th>Contact</th><th>ID Type</th><th>ID Number</th><th>Action</th></tr></thead><tbody></tbody></table>');
+                visitors.forEach((visitor, index) => {
+                    const row = $('<tr>');
+                    row.append(`<td>${visitor.name}</td>`);
+                    row.append(`<td>${visitor.contact}</td>`);
+                    row.append(`<td>${visitor.idType}</td>`);
+                    row.append(`<td>${visitor.idNumber}</td>`);
+                    row.append(`<td><button type="button" class="btn btn-danger btn-sm remove-visitor" data-index="${index}">Remove</button></td>`);
+                    table.find('tbody').append(row);
+                });
+                listElement.append(table);
+            }
+            $('#visitorsJsonInput').val(JSON.stringify(visitors));
+        }
+
+                      $('#addVisitorBtn').on('click', function () {
+            const visitor = {
+                name: $('#visitorName').val().trim(),
+                contact: $('#visitorContact').val().trim(),
+                gender: $('#visitorGender').val(),
+                address: $('#visitorAddress').val().trim(),
+                nationality: $('#visitorNationality').val().trim(),
+                email: $('#visitorEmail').val().trim(),
+                idType: $('#visitorIdType').val(),
+                idNumber: $('#visitorIdNumber').val().trim(),
+                idFile: $('#visitorIdProof').val()
+            };
+
+            // Common required fields
+            if (!visitor.name || !visitor.contact || !visitor.gender || !visitor.address || !visitor.nationality) {
+                alert('Please fill all required visitor details.');
+                return;
+            }
+
+            // First visitor → ID Proof required
+            if (visitors.length === 0) {
+                if (!visitor.idType || !visitor.idNumber || !visitor.idFile) {
+                    alert('Please fill Attach ID Proof for the first visitor.');
+                    return;
+                }
+            }
+
+            visitors.push(visitor);
+            renderVisitors();
+
+            // Reset form
+            $('#visitor-form-section input, #visitor-form-section textarea, #visitor-form-section select').val('');
+
+            // After first visitor is added → make ID proof optional & remove red star
+            if (visitors.length === 1) {
+                $('#visitorIdType, #visitorIdNumber, #visitorIdProof').removeAttr('required');
+                $('.id-proof-star').remove(); // removes the asterisk span
+            }
+        });
+
+        $('#visitorsList').on('click', '.remove-visitor', function () {
+            const indexToRemove = $(this).data('index');
+            visitors.splice(indexToRemove, 1);
+            renderVisitors();
+        });
+
+                    function handleVehicleTypeChange() {
+            const selection = $('#vehicleType').val();
+                    const vnam=$('#vehno');
+            const driverNameInput = $('#driverName');
+            const driverPhotoUpload = $('.driver-photo-upload');
+            const rcUpload = $('.rc-upload');
+            const taxiFields = $('#taxiFields');
+            const companyFields = $('#companyVehicleFields');
+            const otherDocsUpload = $('.other-docs-upload');
+
+            // Reset all fields first
+            driverNameInput.val('').prop('readonly', false);
+            driverPhotoUpload.show();
+            rcUpload.show();
+            taxiFields.hide();
+            companyFields.hide();
+            otherDocsUpload.show();
+
+            // The 'self' drive condition has been removed.
+            // The logic now directly checks for 'taxi', 'company', or 'none'.
+            if (selection === 'taxi') {
+                taxiFields.show();
+            } else if (selection === 'company') {
+                companyFields.show();
+                driverPhotoUpload.hide();
+                rcUpload.hide();
+                otherDocsUpload.hide();
+                vnam.hide();
+
+            } else if (selection === 'none') {
+                // Hide all vehicle detail rows except the first one (the dropdown)
+                $('#vehicle-details-form').children('.row').hide();
+                $('#vehicle-details-form').find('.form-group:first').closest('.row').show();
+            }
+
+            if (selection !== 'none') {
+                $('#vehicle-details-form').children('.row').show();
+            }
+        }
+
+            // Hide vehicle details initially if 'none' is selected
+            handleVehicleTypeChange();
+
+            // Add event listener
+            $('#vehicleType').on('change', handleVehicleTypeChange);
+        });
+    </script>
+}
+    
