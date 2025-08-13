@@ -21,7 +21,7 @@ namespace VmsApi.Services
         Task<bool> ApproveVisitRequestByHodAsync(ApprovalActionDto actionDto, int hodEmployeeSystemGeneratedId);
         Task<bool> RejectVisitRequestByHodAsync(ApprovalActionDto actionDto, int hodEmployeeSystemGeneratedId);
         Task<bool> ReturnVisitRequestForClarificationAsync(ApprovalActionDto actionDto, int approverEmployeeSystemGeneratedId);
-        Task<bool> ResubmitVisitRequestAsync(int requestId, VisitRequestCreateDto updatedRequestDto, int requestingEmployeeSystemGeneratedId);
+        //Task<bool> ResubmitVisitRequestAsync(int requestId, VisitRequestCreateDto updatedRequestDto, int requestingEmployeeSystemGeneratedId);
         Task<bool> CancelVisitRequestAsync(ApprovalActionDto actionDto, int requestingEmployeeSystemGeneratedId);
         Task<bool> ForwardVisitRequestToFacilityAdminAsync(ApprovalActionDto actionDto, int hodEmployeeSystemGeneratedId);
         Task<bool> ApproveVisitRequestByFacilityAdminAsync(ApprovalActionDto actionDto, int facilityAdminEmployeeSystemGeneratedId);
@@ -821,26 +821,26 @@ namespace VmsApi.Services
 
         public async Task<bool> ReturnVisitRequestForClarificationAsync(ApprovalActionDto actionDto, int approverEmployeeSystemGeneratedId)
         {
+            var visitRequest = await _visitRequestRepository.GetVisitRequestByIdAsync(actionDto.RequestId);
+            if (visitRequest == null || (visitRequest.CurrentStatus != EnumVisitRequestStatus.Pending_HOD_Approval.GetDescription() &&
+                visitRequest.CurrentStatus != EnumVisitRequestStatus.Pending_Facility_Admin_Approval.GetDescription()))
+            {
+                throw new ApplicationException("Visit request not found or cannot be returned in its current status.");
+            }
+
+            // Basic check: ensure the approver is a valid employee
+            var approver = await _employeeRepository.GetEmployeeByIdAsync(approverEmployeeSystemGeneratedId);
+            if (approver == null)
+            {
+                throw new UnauthorizedAccessException("Approver employee not found.");
+            }
             using (IDbConnection connection = new OracleConnection(_connectionString))
             {
                 connection.Open();
                 using (IDbTransaction transaction = connection.BeginTransaction())
                 {
                     try
-                    {
-                        var visitRequest = await _visitRequestRepository.GetVisitRequestByIdAsync(actionDto.RequestId);
-                        if (visitRequest == null || visitRequest.CurrentStatus == "Approved" || visitRequest.CurrentStatus == "Rejected" || visitRequest.CurrentStatus == "Cancelled")
-                        {
-                            throw new ApplicationException("Visit request not found or cannot be returned in its current status.");
-                        }
-
-                        // Basic check: ensure the approver is a valid employee
-                        var approver = await _employeeRepository.GetEmployeeByIdAsync(approverEmployeeSystemGeneratedId);
-                        if (approver == null)
-                        {
-                            throw new UnauthorizedAccessException("Approver employee not found.");
-                        }
-
+                    {                        
                         string previousStatus = visitRequest.CurrentStatus;
                         string newStatus = EnumVisitRequestStatus.Returned_for_Clarification.GetDescription();
 
@@ -871,21 +871,25 @@ namespace VmsApi.Services
 
         public async Task<bool> CancelVisitRequestAsync(ApprovalActionDto actionDto, int requestingEmployeeSystemGeneratedId)
         {
+            var visitRequest = await _visitRequestRepository.GetVisitRequestByIdAsync(actionDto.RequestId);
+            // Only the requesting employee can cancel, and only if not already approved/rejected/cancelled
+            if (visitRequest == null || visitRequest.RequestingEmployeeId != requestingEmployeeSystemGeneratedId 
+                || visitRequest.CurrentStatus == EnumVisitRequestStatus.Cancelled.GetDescription()
+                || visitRequest.CurrentStatus == EnumVisitRequestStatus.Approved.GetDescription()
+                || visitRequest.CurrentStatus == EnumVisitRequestStatus.Rejected_by_HOD.GetDescription()
+                || visitRequest.CurrentStatus == EnumVisitRequestStatus.Rejected_by_Facility_Admin.GetDescription()
+                || visitRequest.CurrentStatus == EnumVisitRequestStatus.Rejected_by_SecurityDesk1.GetDescription()
+                || visitRequest.CurrentStatus == EnumVisitRequestStatus.Rejected_by_SecurityDesk2.GetDescription())
+            {
+                throw new UnauthorizedAccessException("You are not authorized to cancel this request or it cannot be cancelled in its current status.");
+            }
             using (IDbConnection connection = new OracleConnection(_connectionString))
             {
                 connection.Open();
                 using (IDbTransaction transaction = connection.BeginTransaction())
                 {
                     try
-                    {
-                        var visitRequest = await _visitRequestRepository.GetVisitRequestByIdAsync(actionDto.RequestId);
-                        // Only the requesting employee can cancel, and only if not already approved/rejected/cancelled
-                        if (visitRequest == null || visitRequest.RequestingEmployeeId != requestingEmployeeSystemGeneratedId ||
-                            visitRequest.CurrentStatus == "Approved" || visitRequest.CurrentStatus == "Rejected" || visitRequest.CurrentStatus == "Cancelled")
-                        {
-                            throw new UnauthorizedAccessException("You are not authorized to cancel this request or it cannot be cancelled in its current status.");
-                        }
-
+                    {                        
                         string previousStatus = visitRequest.CurrentStatus;
                         string newStatus = EnumVisitRequestStatus.Cancelled.GetDescription();
 
@@ -914,118 +918,209 @@ namespace VmsApi.Services
             }
         }
 
-        public async Task<bool> ResubmitVisitRequestAsync(int requestId, VisitRequestCreateDto updatedRequestDto, int requestingEmployeeSystemGeneratedId)
-        {
-            using (IDbConnection connection = new OracleConnection(_connectionString))
-            {
-                connection.Open();
-                using (IDbTransaction transaction = connection.BeginTransaction())
-                {
-                    try
-                    {
-                        var existingRequest = await _visitRequestRepository.GetVisitRequestByIdAsync(requestId);
-                        if (existingRequest == null || existingRequest.RequestingEmployeeId != requestingEmployeeSystemGeneratedId || existingRequest.CurrentStatus != "Returned for Clarification")
-                        {
-                            throw new ApplicationException("Request not found, not owned by you, or not in 'Returned for Clarification' status.");
-                        }
+        //public async Task<bool> ResubmitVisitRequestAsync(int requestId, VisitRequestCreateDto updatedRequestDto, int requestingEmployeeSystemGeneratedId)
+        //{
+        //    var existingRequest = await _visitRequestRepository.GetVisitRequestByIdAsync(requestId);
+        //    if (existingRequest == null || existingRequest.RequestingEmployeeId != requestingEmployeeSystemGeneratedId || existingRequest.CurrentStatus != "Returned for Clarification")
+        //    {
+        //        throw new ApplicationException("Request not found, not owned by you, or not in 'Returned for Clarification' status.");
+        //    }
 
-                        var requestingEmployee = await _employeeRepository.GetEmployeeByIdAsync(requestingEmployeeSystemGeneratedId);
-                        if (requestingEmployee == null)
-                        {
-                            throw new ApplicationException("Requesting employee not found.");
-                        }
+        //    var requestingEmployee = await _employeeRepository.GetEmployeeByIdAsync(requestingEmployeeSystemGeneratedId);
+        //    if (requestingEmployee == null)
+        //    {
+        //        throw new ApplicationException("Requesting employee not found.");
+        //    }
 
-                        if (requestingEmployee.EmployeeDepartments.Exists(x => x.DepartmentId != updatedRequestDto.DepartmentId))
-                        {
-                            throw new ApplicationException("Requested employee department does not match with visit request department.");
-                        }
+        //    if (requestingEmployee.EmployeeDepartments.Exists(x => x.DepartmentId != updatedRequestDto.DepartmentId))
+        //    {
+        //        throw new ApplicationException("Requested employee department does not match with visit request department.");
+        //    }
 
-                        // Update main visit request details
-                        existingRequest.PurposeOfVisit = updatedRequestDto.PurposeOfVisit;
-                        existingRequest.DateOfVisit = updatedRequestDto.DateOfVisit;
-                        existingRequest.TimeOfVisitStart = updatedRequestDto.TimeOfVisitStart;
-                        existingRequest.TimeOfVisitEnd = updatedRequestDto.TimeOfVisitEnd;
-                        existingRequest.FacilityId = updatedRequestDto.FacilityId;
-                        existingRequest.EmergencyContactInfo = updatedRequestDto.EmergencyContactInfo;
-                        existingRequest.Remarks = updatedRequestDto.Remarks;
-                        existingRequest.CurrentStatus = "Pending HOD Approval"; // Resubmit to HOD
-                        existingRequest.LastUpdatedBy = requestingEmployeeSystemGeneratedId;
-                        existingRequest.LastUpdatedTimestamp = DateTime.Now;
-                        existingRequest.RequestingEmployeeSnapshot = System.Text.Json.JsonSerializer.Serialize(requestingEmployee);
-                        existingRequest.DepartmentId = updatedRequestDto.DepartmentId;
+        //    using (IDbConnection connection = new OracleConnection(_connectionString))
+        //    {
+        //        connection.Open();
+        //        using (IDbTransaction transaction = connection.BeginTransaction())
+        //        {
+        //            try
+        //            {                       
+        //                // Update main visit request details
+        //                existingRequest.PurposeOfVisit = updatedRequestDto.PurposeOfVisit;
+        //                existingRequest.DateOfVisit = updatedRequestDto.DateOfVisit;
+        //                existingRequest.TimeOfVisitStart = updatedRequestDto.TimeOfVisitStart;
+        //                existingRequest.TimeOfVisitEnd = updatedRequestDto.TimeOfVisitEnd;
+        //                existingRequest.FacilityId = updatedRequestDto.FacilityId;
+        //                existingRequest.EmergencyContactInfo = updatedRequestDto.EmergencyContactInfo;
+        //                existingRequest.Remarks = updatedRequestDto.Remarks;
+        //                existingRequest.CurrentStatus = EnumVisitRequestStatus.Pending_HOD_Approval.GetDescription(); // Resubmit to HOD
+        //                existingRequest.LastUpdatedBy = requestingEmployeeSystemGeneratedId;
+        //                existingRequest.LastUpdatedTimestamp = DateTime.Now;
+        //                existingRequest.RequestingEmployeeSnapshot = System.Text.Json.JsonSerializer.Serialize(requestingEmployee);
+        //                existingRequest.DepartmentId = updatedRequestDto.DepartmentId;
 
-                        await _visitRequestRepository.UpdateVisitRequestAsync(existingRequest, transaction);
+        //                await _visitRequestRepository.UpdateVisitRequestAsync(existingRequest, transaction);
 
-                        // Update vehicle details if provided and existing, or create new if not existing
-                        if (updatedRequestDto.VehicleDetails != null)
-                        {
-                            var existingVehicleDetails = await _vehicleDetailsRepository.GetVehicleDetailsByRequestIdAsync(requestId);
-                            if (existingVehicleDetails != null)
-                            {
-                                existingVehicleDetails.VehicleType = updatedRequestDto.VehicleDetails.VehicleType;
-                                existingVehicleDetails.VehicleNumber = updatedRequestDto.VehicleDetails.VehicleNumber;
-                                existingVehicleDetails.DriverName = updatedRequestDto.VehicleDetails.DriverName;
-                                existingVehicleDetails.DriverContactNumber = updatedRequestDto.VehicleDetails.DriverContactNumber;
-                                existingVehicleDetails.DrivingLicense = updatedRequestDto.VehicleDetails.DrivingLicense;
-                                existingVehicleDetails.VehicleRc = updatedRequestDto.VehicleDetails.VehicleRC;
-                                existingVehicleDetails.OtherDocs = updatedRequestDto.VehicleDetails.OtherDocs;
-                                existingVehicleDetails.CompanyDriverName = updatedRequestDto.VehicleDetails.CompanyDriverName;
-                                existingVehicleDetails.TaxiCompanyName = updatedRequestDto.VehicleDetails.TaxiCompanyName;
-                                existingVehicleDetails.TaxiDriverIdProof = updatedRequestDto.VehicleDetails.TaxiDriverIDProof;
-                                existingVehicleDetails.TaxiDriverPhoto = updatedRequestDto.VehicleDetails.TaxiDriverPhoto;
-                                existingVehicleDetails.CompanyVehicleOtherDetails = updatedRequestDto.VehicleDetails.CompanyVehicleOtherDetails;
-                                await _vehicleDetailsRepository.UpdateVehicleDetailsAsync(existingVehicleDetails, transaction);
-                            }
-                            else
-                            {
-                                var newVehicleDetails = new VehicleDetails
-                                {
-                                    VisitRequestId = requestId,
-                                    VehicleType = updatedRequestDto.VehicleDetails.VehicleType,
-                                    VehicleNumber = updatedRequestDto.VehicleDetails.VehicleNumber,
-                                    DriverName = updatedRequestDto.VehicleDetails.DriverName,
-                                    DriverContactNumber = updatedRequestDto.VehicleDetails.DriverContactNumber,
-                                    DrivingLicense = updatedRequestDto.VehicleDetails.DrivingLicense,
-                                    VehicleRc = updatedRequestDto.VehicleDetails.VehicleRC,
-                                    OtherDocs = updatedRequestDto.VehicleDetails.OtherDocs,
-                                    CompanyDriverName = updatedRequestDto.VehicleDetails.CompanyDriverName,
-                                    TaxiCompanyName = updatedRequestDto.VehicleDetails.TaxiCompanyName,
-                                    TaxiDriverIdProof = updatedRequestDto.VehicleDetails.TaxiDriverIDProof,
-                                    TaxiDriverPhoto = updatedRequestDto.VehicleDetails.TaxiDriverPhoto,
-                                    CompanyVehicleOtherDetails = updatedRequestDto.VehicleDetails.CompanyVehicleOtherDetails
-                                };
-                                await _vehicleDetailsRepository.CreateVehicleDetailsAsync(newVehicleDetails, transaction);
-                            }
-                        }
-                        else if (existingRequest.VehicleDetails != null)
-                        {
-                            // If vehicle details were previously present but now removed from DTO, you might want to delete them.
-                            // This logic depends on your business rules. For now, we'll leave them unless explicitly updated.
-                        }
+        //                // --- 2. Handle Visitor Updates/Additions/Deletions ---
+        //                var existingVisitors = (await _visitorRepository.GetVisitorsByRequestIdAsync(requestId)).ToList();
 
+        //                var updatedVisitors = updatedRequestDto.Visitors ?? new List<VisitorInputDto>();
 
-                        await _approvalHistoryRepository.AddApprovalHistoryAsync(new ApprovalHistory
-                        {
-                            VisitRequestId = requestId,
-                            ApproverEmployeeId = requestingEmployeeSystemGeneratedId,
-                            Action = EnumVisitRequestAction.Resubmitted.GetDescription(),
-                            Comments = updatedRequestDto.Remarks,
-                            Timestamp = DateTime.Now,
-                            PreviousStatus = EnumVisitRequestStatus.Returned_for_Clarification.GetDescription(),
-                            NewStatus = EnumVisitRequestStatus.Pending_HOD_Approval.GetDescription()
-                        }, transaction);
+        //                // Visitors to Add (in updated but not in existing by TemporaryVisitorId or a unique identifier)
+        //                var visitorsToAdd = updatedVisitors
+        //                    .Where(uv => !existingVisitors.Any(ev => ev.VisitorId == uv.visi))
+        //                    .ToList();
 
-                        transaction.Commit();
-                        return true;
-                    }
-                    catch (Exception ex)
-                    {
-                        transaction.Rollback();
-                        throw new ApplicationException("Failed to resubmit visit request.", ex);
-                    }
-                }
-            }
-        }
+        //                foreach (var visitorDto in visitorsToAdd)
+        //                {
+        //                    var newVisitor = new Visitor
+        //                    {
+        //                        VisitRequestId = requestId,
+        //                        Name = visitorDto.Name,
+        //                        ContactNumber = visitorDto.ContactNumber,
+        //                        Email = visitorDto.Email,
+        //                        IdentificationType = visitorDto.IdentificationType,
+        //                        IdentificationNumber = visitorDto.IdentificationNumber,
+        //                        Temperature = visitorDto.Temperature,
+        //                        HealthDeclaration = visitorDto.HealthDeclaration,
+        //                        PurposeOfVisit = visitorDto.PurposeOfVisit, // Redundant if already on main request, but might be visitor-specific
+        //                        // Assuming other fields like Photo, AccessCardId, CheckInTime, CheckOutTime are managed elsewhere or null initially
+        //                    };
+        //                    await _visitorRepository.CreateVisitorAsync(newVisitor, transaction);
+        //                }
+
+        //                // Visitors to Update (present in both, match by a unique identifier like TemporaryVisitorId)
+        //                // This assumes TemporaryVisitorId is a reliable key for updates
+        //                var visitorsToUpdate = updatedVisitors
+        //                    .Join(existingVisitors,
+        //                        uv => uv.TemporaryVisitorId,
+        //                        ev => ev.TemporaryVisitorId,
+        //                        (uv, ev) => new { UpdatedDto = uv, ExistingModel = ev })
+        //                    .ToList();
+
+        //                foreach (var item in visitorsToUpdate)
+        //                {
+        //                    item.ExistingModel.Name = item.UpdatedDto.Name;
+        //                    item.ExistingModel.ContactNumber = item.UpdatedDto.ContactNumber;
+        //                    item.ExistingModel.Email = item.UpdatedDto.Email;
+        //                    item.ExistingModel.IdentificationType = item.UpdatedDto.IdentificationType;
+        //                    item.ExistingModel.IdentificationNumber = item.UpdatedDto.IdentificationNumber;
+        //                    item.ExistingModel.Temperature = item.UpdatedDto.Temperature;
+        //                    item.ExistingModel.HealthDeclaration = item.UpdatedDto.HealthDeclaration;
+        //                    item.ExistingModel.PurposeOfVisit = item.UpdatedDto.PurposeOfVisit;
+        //                    await _visitorRepository.UpdateVisitorAsync(item.ExistingModel, transaction);
+        //                }
+
+        //                // Visitors to Delete (in existing but not in updated)
+        //                var visitorsToDelete = existingVisitors
+        //                    .Where(ev => !updatedVisitors.Any(uv => uv.TemporaryVisitorId == ev.TemporaryVisitorId))
+        //                    .ToList();
+
+        //                foreach (var visitor in visitorsToDelete)
+        //                {
+        //                    await _visitorRepository.DeleteVisitorAsync(visitor.VisitorId, transaction);
+        //                }
+
+        //                // Update vehicle details if provided and existing, or create new if not existing
+        //                if (updatedRequestDto.VehicleDetails != null)
+        //                {
+        //                    var existingVehicleDetails = await _vehicleDetailsRepository.GetVehicleDetailsByRequestIdAsync(requestId);
+        //                    if (existingVehicleDetails != null)
+        //                    {
+        //                        existingVehicleDetails.VehicleType = updatedRequestDto.VehicleDetails.VehicleType;
+        //                        existingVehicleDetails.VehicleNumber = updatedRequestDto.VehicleDetails.VehicleNumber;
+        //                        existingVehicleDetails.DriverName = updatedRequestDto.VehicleDetails.DriverName;
+        //                        existingVehicleDetails.DriverContactNumber = updatedRequestDto.VehicleDetails.DriverContactNumber;
+        //                        existingVehicleDetails.DrivingLicense = updatedRequestDto.VehicleDetails.DrivingLicense;
+        //                        existingVehicleDetails.VehicleRc = updatedRequestDto.VehicleDetails.VehicleRC;
+        //                        existingVehicleDetails.OtherDocs = updatedRequestDto.VehicleDetails.OtherDocs;
+        //                        existingVehicleDetails.CompanyDriverName = updatedRequestDto.VehicleDetails.CompanyDriverName;
+        //                        existingVehicleDetails.TaxiCompanyName = updatedRequestDto.VehicleDetails.TaxiCompanyName;
+        //                        existingVehicleDetails.TaxiDriverIdProof = updatedRequestDto.VehicleDetails.TaxiDriverIDProof;
+        //                        existingVehicleDetails.TaxiDriverPhoto = updatedRequestDto.VehicleDetails.TaxiDriverPhoto;
+        //                        existingVehicleDetails.CompanyVehicleOtherDetails = updatedRequestDto.VehicleDetails.CompanyVehicleOtherDetails;
+        //                        await _vehicleDetailsRepository.UpdateVehicleDetailsAsync(existingVehicleDetails, transaction);
+        //                    }
+        //                    else
+        //                    {
+        //                        var newVehicleDetails = new VehicleDetails
+        //                        {
+        //                            VisitRequestId = requestId,
+        //                            VehicleType = updatedRequestDto.VehicleDetails.VehicleType,
+        //                            VehicleNumber = updatedRequestDto.VehicleDetails.VehicleNumber,
+        //                            DriverName = updatedRequestDto.VehicleDetails.DriverName,
+        //                            DriverContactNumber = updatedRequestDto.VehicleDetails.DriverContactNumber,
+        //                            DrivingLicense = updatedRequestDto.VehicleDetails.DrivingLicense,
+        //                            VehicleRc = updatedRequestDto.VehicleDetails.VehicleRC,
+        //                            OtherDocs = updatedRequestDto.VehicleDetails.OtherDocs,
+        //                            CompanyDriverName = updatedRequestDto.VehicleDetails.CompanyDriverName,
+        //                            TaxiCompanyName = updatedRequestDto.VehicleDetails.TaxiCompanyName,
+        //                            TaxiDriverIdProof = updatedRequestDto.VehicleDetails.TaxiDriverIDProof,
+        //                            TaxiDriverPhoto = updatedRequestDto.VehicleDetails.TaxiDriverPhoto,
+        //                            CompanyVehicleOtherDetails = updatedRequestDto.VehicleDetails.CompanyVehicleOtherDetails
+        //                        };
+        //                        await _vehicleDetailsRepository.CreateVehicleDetailsAsync(newVehicleDetails, transaction);
+        //                    }
+        //                }
+        //                else if (existingRequest.VehicleDetails != null)
+        //                {
+        //                    // If vehicle details were previously present but now removed from DTO, you might want to delete them.
+        //                    // This logic depends on your business rules. For now, we'll leave them unless explicitly updated.
+        //                    await _vehicleDetailsRepository.DeleteVehicleDetailsAsync(existingRequest.VehicleDetails.VehicleId, transaction);
+        //                }
+
+        //                // --- 4. Handle Escort Assignment Update/Create/Delete ---
+        //                if (updatedRequestDto.EscortAssignment != null)
+        //                {
+        //                    var existingEscortAssignment = await _escortAssignmentRepository.GetEscortAssignmentByRequestIdAsync(requestId);
+        //                    if (existingEscortAssignment != null)
+        //                    {
+        //                        existingEscortAssignment.EscortEmployeeId = updatedRequestDto.EscortAssignment.EscortEmployeeId;
+        //                        existingEscortAssignment.Remarks = updatedRequestDto.EscortAssignment.Remarks;
+        //                        await _escortAssignmentRepository.UpdateEscortAssignmentAsync(existingEscortAssignment, transaction);
+        //                    }
+        //                    else
+        //                    {
+        //                        var newEscortAssignment = new EscortAssignment
+        //                        {
+        //                            VisitRequestId = requestId,
+        //                            EscortEmployeeId = updatedRequestDto.EscortAssignment.EscortEmployeeId,
+        //                            Remarks = updatedRequestDto.EscortAssignment.Remarks
+        //                        };
+        //                        await _escortAssignmentRepository.CreateEscortAssignmentAsync(newEscortAssignment, transaction);
+        //                    }
+        //                }
+        //                else
+        //                {
+        //                    // If escort assignment was previously present but now removed from DTO, delete it.
+        //                    var existingEscortAssignment = await _escortAssignmentRepository.GetEscortAssignmentByRequestIdAsync(requestId);
+        //                    if (existingEscortAssignment != null)
+        //                    {
+        //                        await _escortAssignmentRepository.DeleteEscortAssignmentAsync(existingEscortAssignment.EscortAssignmentId, transaction);
+        //                    }
+        //                }
+
+        //                await _approvalHistoryRepository.AddApprovalHistoryAsync(new ApprovalHistory
+        //                {
+        //                    VisitRequestId = requestId,
+        //                    ApproverEmployeeId = requestingEmployeeSystemGeneratedId,
+        //                    Action = EnumVisitRequestAction.Resubmitted.GetDescription(),
+        //                    Comments = updatedRequestDto.Remarks,
+        //                    Timestamp = DateTime.Now,
+        //                    PreviousStatus = EnumVisitRequestStatus.Returned_for_Clarification.GetDescription(),
+        //                    NewStatus = EnumVisitRequestStatus.Pending_HOD_Approval.GetDescription()
+        //                }, transaction);
+
+        //                transaction.Commit();
+        //                return true;
+        //            }
+        //            catch (Exception ex)
+        //            {
+        //                transaction.Rollback();
+        //                throw new ApplicationException("Failed to resubmit visit request.", ex);
+        //            }
+        //        }
+        //    }
+        //}
 
 
         // --- Dashboard Methods Implementations ---
@@ -1034,7 +1129,7 @@ namespace VmsApi.Services
         {
             var hod = await _employeeRepository.GetEmployeeByIdAsync(hodEmployeeSystemGeneratedId);
 
-            if (hod == null || hod.EmployeeDepartments == null)
+            if (hod == null || hod.EmployeeDepartments == null || hod.FacilityId == 0)
             {
                 throw new ApplicationException("Employee is not found.");
             }
@@ -1051,19 +1146,19 @@ namespace VmsApi.Services
             {
                 throw new ApplicationException("Employee is not found.");
             }
-            var requests = await _visitRequestRepository.GetVisitRequestsByStatusAndDepartmentAsync("Pending HOD Approval", deparmentid);
+            var requests = await _visitRequestRepository.GetVisitRequestsByStatusAndDepartmentAsync(EnumVisitRequestStatus.Pending_HOD_Approval.GetDescription(), deparmentid, hod.FacilityId);
             return MapToVisitRequestSummaryDto(requests);
         }
 
         public async Task<IEnumerable<VisitRequestSummaryDto>> GetPendingRequestsForFacilityAdminDashboardAsync(int facilityAdminEmployeeSystemGeneratedId)
         {
             var facilityAdmin = await _employeeRepository.GetEmployeeByIdAsync(facilityAdminEmployeeSystemGeneratedId);
-            if (facilityAdmin == null || facilityAdmin.Roles.Exists(x => x != "Facility Admin") || facilityAdmin.FacilityId == 0)
+            if (facilityAdmin == null || facilityAdmin.FacilityId == 0)
             {
                 throw new UnauthorizedAccessException("Employee is not a valid Facility Admin or facility not found.");
             }
 
-            var requests = await _visitRequestRepository.GetVisitRequestsByStatusAndFacilityAsync("Pending Facility Admin Approval", facilityAdmin.FacilityId);
+            var requests = await _visitRequestRepository.GetVisitRequestsByStatusAndFacilityAsync(EnumVisitRequestStatus.Pending_Facility_Admin_Approval.GetDescription(), facilityAdmin.FacilityId);
             return MapToVisitRequestSummaryDto(requests);
         }
 

@@ -246,7 +246,7 @@ namespace VmsApi.Controllers
             }
             catch (UnauthorizedAccessException ex)
             {
-                return Forbid(ex.Message);
+                return Problem(detail: ex.Message, statusCode: StatusCodes.Status403Forbidden);
             }
             catch (Exception ex)
             {
@@ -319,7 +319,7 @@ namespace VmsApi.Controllers
             }
             catch (UnauthorizedAccessException ex)
             {
-                return Forbid(ex.Message);
+                return Problem(detail: ex.Message, statusCode: StatusCodes.Status403Forbidden);
             }
             catch (Exception ex)
             {
@@ -392,7 +392,7 @@ namespace VmsApi.Controllers
             }
             catch (UnauthorizedAccessException ex)
             {
-                return Forbid(ex.Message);
+                return Problem(detail: ex.Message, statusCode: StatusCodes.Status403Forbidden);
             }
             catch (Exception ex)
             {
@@ -440,11 +440,12 @@ namespace VmsApi.Controllers
         /// </summary>
         /// <param name="actionDto">Action details including remarks.</param>
         /// <returns>Confirmation of action.</returns>
-        [HttpPut("/returnforclarification")]
-        [Authorize(Policy = "CanReturnVisitRequestForClarification")] // Generic policy for returning
-
-        [Authorize(Policy = "RequireFacilityAdminRole")]
-        [AuthorizeVisitRequestManagement("FacilityAdminPolicy")]
+        [HttpPut("returnforclarification")]
+        [Authorize(Policy = "CanReturnVisitRequestForClarification")] // Generic policy for returning        
+        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))]
+        [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
+        [ProducesResponseType(500)]
         public async Task<IActionResult> ReturnVisitRequestForClarification([FromBody] ApprovalActionDto actionDto)
         {
             try
@@ -463,7 +464,7 @@ namespace VmsApi.Controllers
             }
             catch (UnauthorizedAccessException ex)
             {
-                return Forbid(ex.Message);
+                return Problem(detail: ex.Message, statusCode: StatusCodes.Status403Forbidden);
             }
             catch (Exception ex)
             {
@@ -477,18 +478,22 @@ namespace VmsApi.Controllers
         /// <param name="id">The ID of the request to resubmit.</param>
         /// <param name="updatedRequestDto">The updated visit request details.</param>
         /// <returns>Confirmation of resubmission.</returns>
-        [HttpPut("{id}/resubmit")]
+        [HttpPut("resubmit")]
         [Authorize(Policy = "CanResubmitVisitRequest")] // Policy for resubmission
+        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))]
+        [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
+        [ProducesResponseType(500)]
         public async Task<IActionResult> ResubmitVisitRequest(int id, [FromBody] VisitRequestCreateDto updatedRequestDto)
         {
             try
             {
                 var requestingEmployeeId = GetCurrentEmployeeSystemGeneratedId();
-                var success = await _visitRequestService.ResubmitVisitRequestAsync(id, updatedRequestDto, requestingEmployeeId);
-                if (success)
-                {
-                    return Ok(new { message = "Visit request resubmitted successfully." });
-                }
+                //var success = await _visitRequestService.ResubmitVisitRequestAsync(id, updatedRequestDto, requestingEmployeeId);
+                //if (success)
+                //{
+                //    return Ok(new { message = "Visit request resubmitted successfully." });
+                //}
                 return BadRequest(new { message = "Failed to resubmit visit request." });
             }
             catch (ApplicationException ex)
@@ -497,7 +502,7 @@ namespace VmsApi.Controllers
             }
             catch (UnauthorizedAccessException ex)
             {
-                return Forbid(ex.Message);
+                return Problem(detail: ex.Message, statusCode: StatusCodes.Status403Forbidden);
             }
             catch (Exception ex)
             {
@@ -510,8 +515,12 @@ namespace VmsApi.Controllers
         /// </summary>
         /// <param name="actionDto">Action details including remarks.</param>
         /// <returns>Confirmation of cancellation.</returns>
-        [HttpPut("{id}/cancel")]
+        [HttpPut("cancel")]
         [Authorize(Policy = "CanCancelOwnVisitRequest")] // Policy for cancellation
+        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))]
+        [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
+        [ProducesResponseType(500)]
         public async Task<IActionResult> CancelVisitRequest([FromBody] ApprovalActionDto actionDto)
         {
             try
@@ -530,12 +539,12 @@ namespace VmsApi.Controllers
             }
             catch (UnauthorizedAccessException ex)
             {
-                return Forbid(ex.Message);
+                return Problem(detail: ex.Message, statusCode: StatusCodes.Status403Forbidden);
             }
             catch (Exception ex)
             {
                 return StatusCode(500, new { message = "An error occurred while cancelling the visit request.", details = ex.Message });
-            }
+            }            
         }
 
         // --- Dashboard Endpoints ---
@@ -546,6 +555,10 @@ namespace VmsApi.Controllers
         /// <returns>List of pending visit requests.</returns>
         [HttpGet("dashboard/hod/pending")]
         [Authorize(Policy = "RequireHodRole")]
+        [ProducesResponseType(typeof(IEnumerable<VisitRequestSummaryDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))]
+        [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
+        [ProducesResponseType(500)]
         public async Task<IActionResult> GetPendingRequestsForHodDashboard()
         {
             try
@@ -554,13 +567,17 @@ namespace VmsApi.Controllers
                 var requests = await _visitRequestService.GetPendingRequestsForHodDashboardAsync(hodEmployeeId);
                 return Ok(requests);
             }
+            catch (ApplicationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
             catch (UnauthorizedAccessException ex)
             {
-                return Forbid(ex.Message);
+                return Problem(detail: ex.Message, statusCode: StatusCodes.Status403Forbidden);
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { message = "An error occurred while retrieving HOD dashboard requests.", details = ex.Message });
+                return StatusCode(500, new { message = "An error occurred while cancelling the visit request.", details = ex.Message });
             }
         }
 
@@ -570,6 +587,10 @@ namespace VmsApi.Controllers
         /// <returns>List of pending visit requests.</returns>
         [HttpGet("dashboard/facilityadmin/pending")]
         [Authorize(Policy = "RequireFacilityAdminRole")]
+        [ProducesResponseType(typeof(IEnumerable<VisitRequestSummaryDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))]
+        [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
+        [ProducesResponseType(500)]
         public async Task<IActionResult> GetPendingRequestsForFacilityAdminDashboard()
         {
             try
@@ -578,13 +599,17 @@ namespace VmsApi.Controllers
                 var requests = await _visitRequestService.GetPendingRequestsForFacilityAdminDashboardAsync(facilityAdminId);
                 return Ok(requests);
             }
+            catch (ApplicationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
             catch (UnauthorizedAccessException ex)
             {
-                return Forbid(ex.Message);
+                return Problem(detail: ex.Message, statusCode: StatusCodes.Status403Forbidden);
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { message = "An error occurred while retrieving Facility Admin dashboard requests.", details = ex.Message });
+                return StatusCode(500, new { message = "An error occurred while cancelling the visit request.", details = ex.Message });
             }
         }
 
@@ -594,6 +619,10 @@ namespace VmsApi.Controllers
         /// <returns>List of pending visit requests.</returns>
         [HttpGet("dashboard/securitydesk1/pending")]
         [Authorize(Policy = "RequireSecurityDesk1Role")]
+        [ProducesResponseType(typeof(IEnumerable<VisitRequestSummaryDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))]
+        [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
+        [ProducesResponseType(500)]
         public async Task<IActionResult> GetPendingRequestsForSecurityDesk1Dashboard()
         {
             try
@@ -602,13 +631,17 @@ namespace VmsApi.Controllers
                 var requests = await _visitRequestService.GetPendingRequestsForSecurityDesk1DashboardAsync(securityDesk1Id);
                 return Ok(requests);
             }
+            catch (ApplicationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
             catch (UnauthorizedAccessException ex)
             {
-                return Forbid(ex.Message);
+                return Problem(detail: ex.Message, statusCode: StatusCodes.Status403Forbidden);
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { message = "An error occurred while retrieving Security Desk 1 dashboard requests.", details = ex.Message });
+                return StatusCode(500, new { message = "An error occurred while cancelling the visit request.", details = ex.Message });
             }
         }
 
@@ -618,6 +651,10 @@ namespace VmsApi.Controllers
         /// <returns>List of pending visit requests.</returns>
         [HttpGet("dashboard/securitydesk2/pending")]
         [Authorize(Policy = "RequireSecurityDesk2Role")]
+        [ProducesResponseType(typeof(IEnumerable<VisitRequestSummaryDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))]
+        [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
+        [ProducesResponseType(500)]
         public async Task<IActionResult> GetPendingRequestsForSecurityDesk2Dashboard()
         {
             try
@@ -626,13 +663,17 @@ namespace VmsApi.Controllers
                 var requests = await _visitRequestService.GetPendingRequestsForSecurityDesk2DashboardAsync(securityDesk2Id);
                 return Ok(requests);
             }
+            catch (ApplicationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
             catch (UnauthorizedAccessException ex)
             {
-                return Forbid(ex.Message);
+                return Problem(detail: ex.Message, statusCode: StatusCodes.Status403Forbidden);
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { message = "An error occurred while retrieving Security Desk 2 dashboard requests.", details = ex.Message });
+                return StatusCode(500, new { message = "An error occurred while cancelling the visit request.", details = ex.Message });
             }
         }
 
@@ -642,6 +683,10 @@ namespace VmsApi.Controllers
         /// <returns>List of own visit requests.</returns>
         [HttpGet("myrequests")]
         [Authorize(Policy = "CanViewOwnVisitRequests")]
+        [ProducesResponseType(typeof(IEnumerable<VisitRequestSummaryDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))]
+        [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
+        [ProducesResponseType(500)]
         public async Task<IActionResult> GetOwnVisitRequests()
         {
             try
@@ -650,13 +695,17 @@ namespace VmsApi.Controllers
                 var requests = await _visitRequestService.GetOwnVisitRequestsAsync(requestingEmployeeId);
                 return Ok(requests);
             }
+            catch (ApplicationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
             catch (UnauthorizedAccessException ex)
             {
-                return Forbid(ex.Message);
+                return Problem(detail: ex.Message, statusCode: StatusCodes.Status403Forbidden);
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { message = "An error occurred while retrieving your visit requests.", details = ex.Message });
+                return StatusCode(500, new { message = "An error occurred while cancelling the visit request.", details = ex.Message });
             }
         }
 
@@ -667,6 +716,10 @@ namespace VmsApi.Controllers
         /// <returns>List of approval history entries.</returns>
         [HttpGet("{id}/history")]
         [Authorize(Policy = "CanViewApprovalHistory")]
+        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))]
+        [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
+        [ProducesResponseType(500)]
         public async Task<IActionResult> GetApprovalHistoryForRequest(int id)
         {
             try
@@ -678,9 +731,17 @@ namespace VmsApi.Controllers
                 }
                 return Ok(history);
             }
+            catch (ApplicationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Problem(detail: ex.Message, statusCode: StatusCodes.Status403Forbidden);
+            }
             catch (Exception ex)
             {
-                return StatusCode(500, new { message = "An error occurred while retrieving approval history.", details = ex.Message });
+                return StatusCode(500, new { message = "An error occurred while cancelling the visit request.", details = ex.Message });
             }
         }
     }
