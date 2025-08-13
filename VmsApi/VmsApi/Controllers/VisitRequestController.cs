@@ -555,7 +555,7 @@ namespace VmsApi.Controllers
         /// <returns>List of pending visit requests.</returns>
         [HttpGet("dashboard/hod/pending")]
         [Authorize(Policy = "RequireHodRole")]
-        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(IEnumerable<VisitRequestSummaryDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))]
         [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
         [ProducesResponseType(500)]
@@ -587,7 +587,7 @@ namespace VmsApi.Controllers
         /// <returns>List of pending visit requests.</returns>
         [HttpGet("dashboard/facilityadmin/pending")]
         [Authorize(Policy = "RequireFacilityAdminRole")]
-        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(IEnumerable<VisitRequestSummaryDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))]
         [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
         [ProducesResponseType(500)]
@@ -619,7 +619,7 @@ namespace VmsApi.Controllers
         /// <returns>List of pending visit requests.</returns>
         [HttpGet("dashboard/securitydesk1/pending")]
         [Authorize(Policy = "RequireSecurityDesk1Role")]
-        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(IEnumerable<VisitRequestSummaryDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))]
         [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
         [ProducesResponseType(500)]
@@ -651,7 +651,7 @@ namespace VmsApi.Controllers
         /// <returns>List of pending visit requests.</returns>
         [HttpGet("dashboard/securitydesk2/pending")]
         [Authorize(Policy = "RequireSecurityDesk2Role")]
-        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(IEnumerable<VisitRequestSummaryDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))]
         [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
         [ProducesResponseType(500)]
@@ -683,7 +683,7 @@ namespace VmsApi.Controllers
         /// <returns>List of own visit requests.</returns>
         [HttpGet("myrequests")]
         [Authorize(Policy = "CanViewOwnVisitRequests")]
-        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(IEnumerable<VisitRequestSummaryDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))]
         [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
         [ProducesResponseType(500)]

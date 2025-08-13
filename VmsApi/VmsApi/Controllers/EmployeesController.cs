@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Vms.Models;
 using Vms.Models; // Using shared models
+using Vms.Models.DTO;
 using VmsApi.Repositories; // Using the repository directly
 
 namespace VmsApi.Controllers
@@ -30,6 +31,32 @@ namespace VmsApi.Controllers
         {
             var employees = await _employeeRepository.GetAllEmployeesAsync();
             return Ok(employees);
+        }
+
+        [HttpGet("SearchEmployees")]
+        [ProducesResponseType(typeof(IEnumerable<Employee>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))]
+        [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
+        [ProducesResponseType(500)]
+        public async Task<ActionResult<IEnumerable<Employee>>> SearchEmployees(string searchTerm)
+        {            
+            try
+            {
+                var employees = await _employeeRepository.SearchEmployeesAsync(searchTerm);
+                return Ok(employees);
+            }
+            catch (ApplicationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Problem(detail: ex.Message, statusCode: StatusCodes.Status403Forbidden);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "An error occurred while cancelling the visit request.", details = ex.Message });
+            }
         }
 
         /// <summary>

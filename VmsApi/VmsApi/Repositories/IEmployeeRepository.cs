@@ -38,6 +38,7 @@ namespace VmsApi.Repositories
         Task<IEnumerable<Employee>> GetFacilityAdminByFacilityIdAsync(int facilityId); // NEW
         Task<IEnumerable<Employee>> GetSecurityDesk1EmployeeAsync(int facilityId); // NEW (assuming one per facility or a general one)
         Task<IEnumerable<Employee>> GetSecurityDesk2EmployeeAsync(int facilityId);
+        Task<IEnumerable<Employee>> SearchEmployeesAsync(string searchTerm);
     }
 
     public class EmployeeRepository : IEmployeeRepository
@@ -484,6 +485,34 @@ namespace VmsApi.Repositories
             {
                 return await connection.QueryAsync<Employee>(sql, new { FacilityId = facilityId });
             }           
+        }
+        public async Task<IEnumerable<Employee>> SearchEmployeesAsync(string searchTerm)
+        {
+            if (string.IsNullOrWhiteSpace(searchTerm) || searchTerm.Length < 4)
+            {
+                // Return an empty list or throw an exception if the search term is too short
+                return Enumerable.Empty<Employee>();
+            }
+
+            // Convert to uppercase for case-insensitive search (if desired, based on your database collation)
+            var paddedSearchTerm = $"%{searchTerm.ToUpper()}%";
+
+            var sql = @"
+                SELECT
+                    SYSTEMGENERATEDEMPLOYEEID AS SystemGeneratedEmployeeId,
+                    EMPLOYEEID AS EmployeeId,
+                    NAME AS Name,
+                    DESIGNATION AS Designation,
+                    CONTACTINFORMATION AS ContactInformation                    
+                FROM EMPLOYEE
+                WHERE ISACTIVE = 1
+                AND (UPPER(NAME) LIKE :SearchTerm OR UPPER(EMPLOYEEID) LIKE :SearchTerm)
+                ORDER BY NAME ASC"; // Order by name for better suggestion display
+
+            using (var connection = CreateConnection())
+            {
+                return await connection.QueryAsync<Employee>(sql, new { SearchTerm = paddedSearchTerm });
+            }
         }
     }
 }
