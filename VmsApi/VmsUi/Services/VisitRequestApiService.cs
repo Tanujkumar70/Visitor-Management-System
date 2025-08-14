@@ -106,6 +106,30 @@ namespace VmsUi.Services
             });
         }
 
+        public async Task<LoginResponse> CheckLoginCredential(LoginRequestDto loginRequestDto)
+        {
+            var jsonContent = new StringContent(
+                JsonSerializer.Serialize(loginRequestDto, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }),
+                Encoding.UTF8,
+                "application/json"
+            );
+
+            var response = await _httpClient.PostAsync($"{_apiBaseUrl}/Auth/login", jsonContent);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var responseContent = await response.Content.ReadAsStringAsync();
+                // Assuming the backend returns the new RequestId directly
+                return JsonSerializer.Deserialize<LoginResponse>(responseContent);
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                System.Console.WriteLine($"Error validating login: {response.StatusCode} - {errorContent}");
+                return null;
+            }
+        }
+
 
 
 
