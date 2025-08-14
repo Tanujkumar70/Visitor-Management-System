@@ -92,5 +92,25 @@ namespace VmsUi.Services
             var jsonContent = await response.Content.ReadAsStringAsync();
             return JsonSerializer.Deserialize<List<Facility>>(jsonContent, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
         }
+        public async Task<List<Employee>> SearchEmployeesAsync(string term)
+        {
+            string url = $"{_apiBaseUrl}/Employees/SearchEmployees?searchTerm={Uri.EscapeDataString(term)}";
+
+            var response = await _httpClient.GetAsync(url);
+            response.EnsureSuccessStatusCode();
+
+            var json = await response.Content.ReadAsStringAsync();
+            return JsonSerializer.Deserialize<List<Employee>>(json, new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            });
+        }
+
+
+
+
+
+
+
     }
 }

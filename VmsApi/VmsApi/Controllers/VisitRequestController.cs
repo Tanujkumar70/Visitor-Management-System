@@ -14,7 +14,7 @@ namespace VmsApi.Controllers
     // automatic model state validation and binding source inference.
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize]
+    //[Authorize]
     public class VisitRequestsController : ControllerBase
     {
         private readonly VisitRequestService _visitRequestService;
