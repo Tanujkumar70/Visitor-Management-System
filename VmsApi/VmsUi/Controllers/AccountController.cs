@@ -1,61 +1,109 @@
-﻿
-using AspNetCoreGeneratedDocument;
+﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json.Linq;
+using System.Security.Claims;
+using System.Text.Json;
+using System.Threading.Tasks;
+using Vms.Helper;
 using Vms.Models.DTO;
-using VmsUi.Services; // This 'using' statement is still correct
+using VmsUi.Services;
 
 namespace VmsUi.Controllers
 {
     public class AccountController : Controller
     {
-      
         private readonly VisitRequestApiService _visitRequestApiService;
 
         public AccountController(VisitRequestApiService visitRequestApiService)
         {
             _visitRequestApiService = visitRequestApiService;
         }
-        // This method shows the login page when the app starts.
-        // It corresponds to the route: /Auth/Index
+
+        // ✅ Login page - allow anonymous access
         [HttpGet]
-        public IActionResult Index()
+        [AllowAnonymous]
+        public IActionResult Index(string returnUrl = null)
         {
-            // This finds and returns /Views/Auth/index.cshtml
+            ViewData["returnUrl"] = returnUrl;
             return View();
         }
 
-        // This method handles the form submission when the user clicks "Login".
+        // ✅ Login submit - allow anonymous access
         [HttpPost]
+        [AllowAnonymous]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Index(LoginRequestDto loginRequest)
+        public async Task<IActionResult> Index(LoginRequestDto loginRequest, string returnUrl = null)
         {
-            // THIS IS THE CHANGED LOGIC
-            // It now succeeds if the user provides any non-empty username and password.
-
-
-            if (!string.IsNullOrEmpty(loginRequest.EmployeeId) && !string.IsNullOrEmpty(loginRequest.Password))
+            if (string.IsNullOrEmpty(loginRequest.EmployeeId) || string.IsNullOrEmpty(loginRequest.Password))
             {
-
-                var request = await _visitRequestApiService.CheckLoginCredential(loginRequest);
-
-                if (request!=null)
-                {
-                    return RedirectToAction("Index", "Dashboard");
-                    //TempData["SuccessMessage"] = $"Visit request created successfully with ID: {requestId.Value}";
-                    //return RedirectToAction("Details", new { id = requestId.Value });
-                }
-                else
-                {
-                    ModelState.AddModelError(string.Empty, "Failed to create visit request. Please try again.");
-                    ViewBag.Facilities = await _visitRequestApiService.GetFacilitiesAsync();
-                    return View(loginRequest);
-                }
-                // On successful login, redirect to the Dashboard page.
+                ViewData["ErrorMessage"] = "Please enter both a username and a password.";
+                return View(loginRequest);
             }
 
-            // If login fails (e.g., fields are empty), show an error.
-            ViewData["ErrorMessage"] = "Please enter both a username and a password.";
-            return View();
+            var loginResponse = await _visitRequestApiService.CheckLoginCredential(loginRequest);
+
+            if (loginResponse?.Token != null && !string.IsNullOrEmpty(loginResponse.Token.TokenId))
+            {
+               
+                var claims = new List<Claim>
+                {
+                    new Claim(ClaimTypes.NameIdentifier, loginResponse.SystemGeneratedEmployeeId.ToString() ?? ""),
+                    new Claim(ClaimTypes.Name, loginResponse.Name ?? ""),
+                    new Claim(ConstVariable.KeyToken, loginResponse.Token.TokenId)
+                };
+
+                var claimsIdentity = new ClaimsIdentity(
+                    claims, CookieAuthenticationDefaults.AuthenticationScheme);
+
+                var authProperties = new AuthenticationProperties
+                {
+                    IsPersistent = true,
+                    ExpiresUtc = DateTimeOffset.UtcNow.AddMinutes(30)
+                };
+
+                // ✅ Sign in with cookie
+                await HttpContext.SignInAsync(
+                    CookieAuthenticationDefaults.AuthenticationScheme,
+                    new ClaimsPrincipal(claimsIdentity),
+                    authProperties);
+
+                // ✅ Also keep JWT in session (for API calls)
+                HttpContext.Session.SetString(ConstVariable.userInfo, JsonSerializer.Serialize(loginResponse));
+
+                // Redirect to returnUrl if provided
+                if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+                    return Redirect(returnUrl);
+
+                return RedirectToAction("Index", "Dashboard");
+            }
+
+            ViewBag.Facilities = await _visitRequestApiService.GetFacilitiesAsync();
+
+            ModelState.AddModelError(string.Empty, "Invalid username or password. Please try again.");
+            return View(loginRequest);
+        }
+
+        // ✅ Logout - allow anonymous so redirect always works
+        [HttpGet]
+        [AllowAnonymous]
+        public async Task<IActionResult> Logout()
+        {
+            // Clear cookie + session
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            HttpContext.Session.Clear();
+
+            return RedirectToAction("Index", "Account");
+        }
+
+        // ✅ AccessDenied - allow anonymous
+        [HttpGet]
+        [AllowAnonymous]
+        public IActionResult AccessDenied()
+        {
+            return Redirect("/Error/403");
         }
     }
 }

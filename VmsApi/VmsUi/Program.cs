@@ -1,23 +1,59 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// Add services to the container
 builder.Services.AddControllersWithViews();
 
+// Add IHttpContextAccessor for accessing HttpContext in services
+builder.Services.AddHttpContextAccessor();
+
+// Add session support
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromMinutes(30);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+});
+
+// ? Add cookie authentication
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/Account/Index";            // Redirect if not logged in
+        options.LogoutPath = "/Account/Logout";          // Explicit logout path
+        options.AccessDeniedPath = "/Account/AccessDenied"; // Redirect if forbidden
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+        options.SlidingExpiration = true;
+    });
+
+// ? Add authorization
+builder.Services.AddAuthorization();
+
+// Register your API service with HttpClient
 builder.Services.AddHttpClient<VmsUi.Services.VisitRequestApiService>();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+// Configure middleware
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
 }
+
 app.UseStaticFiles();
 
 app.UseRouting();
 
+// ? Session middleware must come before authentication/authorization
+app.UseSession();
+
+// ? Authentication before Authorization
+app.UseAuthentication();
 app.UseAuthorization();
 
+// Default route -> login page first
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Account}/{action=Index}/{id?}");

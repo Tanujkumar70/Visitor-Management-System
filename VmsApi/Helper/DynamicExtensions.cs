@@ -69,4 +69,10 @@ namespace Vms.Helper
             return default(T); // Property not found
         }
     }
+
+    public class ConstVariable
+    {
+        public static string KeyToken = "JwtToken";
+        public static string userInfo = "userInfo";
+    }
 }
