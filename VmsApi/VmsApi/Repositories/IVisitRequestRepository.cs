@@ -54,6 +54,8 @@ namespace VmsApi.Repositories
             vr.EMERGENCYCONTACTINFO AS EmergencyContactInfo,
             vr.REMARKS AS Remarks,
             vr.DEPARTMENTID AS DepartmentId,
+            vr.PLACEOFVISIT AS PlaceOfVisit,
+
 
             -- Requesting Employee (re) - Aliases prefixed with RE_
             re.SYSTEMGENERATEDEMPLOYEEID AS RE_SysGenEmpID,
@@ -490,12 +492,12 @@ namespace VmsApi.Repositories
                 REQUESTID, REQUESTINGEMPLOYEEID, REQUESTINGEMPLOYEESNAPSHOT,
                 PURPOSEOFVISIT, DATEOFVISIT, TIMEOFVISITSTART, TIMEOFVISITEND,
                 ACTUALEXITDATE, ACTUALEXITTIME, FACILITYID, CURRENTSTATUS,
-                LASTUPDATEDBY, LASTUPDATEDTIMESTAMP, EMERGENCYCONTACTINFO, REMARKS, DEPARTMENTID
+                LASTUPDATEDBY, LASTUPDATEDTIMESTAMP, EMERGENCYCONTACTINFO, REMARKS, DEPARTMENTID, PlaceOfVisit
             ) VALUES (
                 seq_visitrequest_id.NEXTVAL, :RequestingEmployeeId, :RequestingEmployeeSnapshot,
                 :PurposeOfVisit, :DateOfVisit, :TimeOfVisitStart, :TimeOfVisitEnd,
                 :ActualExitDate, :ActualExitTime, :FacilityId, :CurrentStatus,
-                :LastUpdatedBy, :LastUpdatedTimestamp, :EmergencyContactInfo, :Remarks, :departmentid
+                :LastUpdatedBy, :LastUpdatedTimestamp, :EmergencyContactInfo, :Remarks, :departmentid, :PlaceOfVisit
             )
             RETURNING REQUESTID INTO :newId";
 
@@ -527,6 +529,8 @@ namespace VmsApi.Repositories
                     LASTUPDATEDTIMESTAMP = :LastUpdatedTimestamp,
                     REQUESTINGEMPLOYEESNAPSHOT = :RequestingEmployeeSnapshot,
                     DEPARTMENTID = :DepartmentId
+                    PLACEOFVISIT = :PlaceOfVisit
+
                 WHERE REQUESTID = :RequestId";
 
             await transaction.Connection.ExecuteAsync(sql, request, transaction: transaction);
@@ -554,6 +558,7 @@ namespace VmsApi.Repositories
                     vr.TIMEOFVISITSTART AS TimeOfVisitStart,
                     vr.TIMEOFVISITEND AS TimeOfVisitEnd,
                     vr.CURRENTSTATUS AS CurrentStatus,
+                    vr.PLACEOFVISIT AS PlaceOfVisit,
                     re.SYSTEMGENERATEDEMPLOYEEID AS SystemGeneratedEmployeeId,
                     re.NAME AS Name,
                     tf.FACILITYID AS FacilityId,
@@ -608,6 +613,7 @@ namespace VmsApi.Repositories
                     vr.TIMEOFVISITSTART AS TimeOfVisitStart,
                     vr.TIMEOFVISITEND AS TimeOfVisitEnd,
                     vr.CURRENTSTATUS AS CurrentStatus,
+                    vr.PLACEOFVISIT AS PlaceOfVisit,
                     re.SYSTEMGENERATEDEMPLOYEEID AS SystemGeneratedEmployeeId,
                     re.NAME AS Name,
                     tf.FACILITYID AS FacilityId,
@@ -662,6 +668,7 @@ namespace VmsApi.Repositories
                     vr.TIMEOFVISITSTART AS TimeOfVisitStart,
                     vr.TIMEOFVISITEND AS TimeOfVisitEnd,
                     vr.CURRENTSTATUS AS CurrentStatus,
+                    vr.PLACEOFVISIT AS PlaceOfVisit,
                     re.SYSTEMGENERATEDEMPLOYEEID AS SystemGeneratedEmployeeId,
                     re.NAME AS Name,
                     tf.FACILITYID AS FacilityId,
@@ -716,6 +723,7 @@ namespace VmsApi.Repositories
                     vr.TIMEOFVISITSTART AS TimeOfVisitStart,
                     vr.TIMEOFVISITEND AS TimeOfVisitEnd,
                     vr.CURRENTSTATUS AS CurrentStatus,
+                    vr.PLACEOFVISIT AS PlaceOfVisit,
                     re.SYSTEMGENERATEDEMPLOYEEID AS SystemGeneratedEmployeeId,
                     re.NAME AS Name,
                     tf.FACILITYID AS FacilityId,

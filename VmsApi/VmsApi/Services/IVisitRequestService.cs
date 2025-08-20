@@ -95,7 +95,8 @@ namespace VmsApi.Services
                 CurrentStatus = EnumVisitRequestStatus.Pending_HOD_Approval.GetDescription(), // Set initial status here.
                 DepartmentId = visitRequestDto.DepartmentId,
                 LastUpdatedBy = requestingEmployee.SystemGeneratedEmployeeId,
-                LastUpdatedTimestamp = DateTime.Now
+                LastUpdatedTimestamp = DateTime.Now,
+                PlaceOfVisit = visitRequestDto.PlaceOfVisit
             };
 
             // Map visitors from DTOs to models.
@@ -231,7 +232,9 @@ namespace VmsApi.Services
                 EmergencyContactInfo = visitRequestModel.EmergencyContactInfo,
                 Remarks = visitRequestModel.Remarks,
                 FacilityId = visitRequestModel.FacilityId,
-                DepartmentId = visitRequestModel.DepartmentId
+                DepartmentId = visitRequestModel.DepartmentId,
+                PlaceOfVisit = visitRequestModel.PlaceOfVisit
+
             };
 
             // Map RequestingEmployee

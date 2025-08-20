@@ -21,7 +21,7 @@ namespace Vms.Models
         public string EmergencyContactInfo { get; set; }
         public string Remarks { get; set; }
         public int DepartmentId { get; set; }
-
+        public string PlaceOfVisit { get; set; }
         // Navigation properties to hold related data once it is fetched.
         // Dapper will not auto-populate these; we must do it with our query.
         public Employee RequestingEmployee { get; set; }

@@ -97,6 +97,7 @@ CREATE TABLE VISITREQUEST (
     EmergencyContactInfo VARCHAR2(255),
     Remarks VARCHAR2(1000), -- New field for specific remarks
 	DEPARTMENTID   NUMBER(10) NOT NULL,
+    PlaceOfVisit VARCHAR2(500) NOT NULL,
     FOREIGN KEY (RequestingEmployeeID) REFERENCES EMPLOYEE(SystemGeneratedEmployeeID),
     FOREIGN KEY (FacilityID) REFERENCES FACILITY(FacilityID)
 );

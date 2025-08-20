@@ -18,6 +18,7 @@ namespace Vms.Models.DTO
         public string? Remarks { get; set; }
         public int DepartmentId { get; set; }
         public int FacilityId { get; set; } // Moved here as it's common to both input and output
+        public string PlaceOfVisit { get; set; }
     }
 
     // --- Input DTOs (for creating/updating data) ---
