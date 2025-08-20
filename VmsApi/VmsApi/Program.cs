@@ -11,8 +11,16 @@ using Microsoft.AspNetCore.Authorization;
 using VmsApi.Authorization;
 using Enum;
 using Vms.Enum;
+using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Host.UseSerilog((context, services, configuration) => configuration
+    .ReadFrom.Configuration(context.Configuration)
+    .ReadFrom.Services(services)
+    .Enrich.FromLogContext()
+    .WriteTo.Console()
+    .WriteTo.File("logs/request-log-.txt", rollingInterval: RollingInterval.Day));
 
 var connectionString = builder.Configuration.GetConnectionString("OracleConnection");
 
@@ -165,6 +173,8 @@ builder.Services.AddSwaggerGen(c =>
 
 
 var app = builder.Build();
+
+app.UseMiddleware<RequestResponseLoggingMiddleware>();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
