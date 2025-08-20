@@ -56,21 +56,21 @@ namespace VmsApi.Repositories
             vr.DEPARTMENTID AS DepartmentId,
 
             -- Requesting Employee (re) - Aliases prefixed with RE_
-            re.SYSTEMGENERATEDEMPLOYEEID AS RE_SystemGeneratedEmployeeID,
+            re.SYSTEMGENERATEDEMPLOYEEID AS RE_SysGenEmpID,
             re.EMPLOYEEID AS RE_EmployeeID,
             re.NAME AS RE_Name,
             re.DESIGNATION AS RE_Designation,
             re.CONTACTINFORMATION AS RE_ContactInformation,
-            re.ALTERNATECONTACTINFORMATION AS RE_AlternateContactInformation,
+            re.ALTERNATECONTACTINFORMATION AS RE_AltContactInfo,
             re.FACILITYID AS RE_FacilityID,             
 
             -- Last Updated By Employee (lue) - Aliases prefixed with LUE_
-            lue.SYSTEMGENERATEDEMPLOYEEID AS LUE_SystemGeneratedEmployeeID,
+            lue.SYSTEMGENERATEDEMPLOYEEID AS LUE_SysGenEmpID,
             lue.EMPLOYEEID AS LUE_EmployeeID,
             lue.NAME AS LUE_Name,
             lue.DESIGNATION AS LUE_Designation,
-            lue.CONTACTINFORMATION AS LUE_ContactInformation,
-            lue.ALTERNATECONTACTINFORMATION AS LUE_AlternateContactInformation,
+            lue.CONTACTINFORMATION AS LUE_ContactInfo,
+            lue.ALTERNATECONTACTINFORMATION AS LUE_AltContactInfo,
             lue.FACILITYID AS LUE_FacilityID,             
 
             -- Target Facility (tf)
@@ -84,12 +84,12 @@ namespace VmsApi.Repositories
             ea.ESCORTEMPLOYEEID AS EscortEmployeeID,
 
             -- Escort Employee (ee) - Aliases prefixed with EE_
-            ee.SYSTEMGENERATEDEMPLOYEEID AS EE_SystemGeneratedEmployeeID,
+            ee.SYSTEMGENERATEDEMPLOYEEID AS EE_SysGenEmpID,
             ee.EMPLOYEEID AS EE_EmployeeID,
             ee.NAME AS EE_Name,
             ee.DESIGNATION AS EE_Designation,
-            ee.CONTACTINFORMATION AS EE_ContactInformation,
-            ee.ALTERNATECONTACTINFORMATION AS EE_AlternateContactInformation,
+            ee.CONTACTINFORMATION AS EE_ContactInfo,
+            ee.ALTERNATECONTACTINFORMATION AS EE_AltContactInfo,
             ee.FACILITYID AS EE_FacilityID,             
             
             -- Visitor (v)
@@ -136,12 +136,12 @@ namespace VmsApi.Repositories
             ah.NEWSTATUS AS NewStatus,
 
             -- Approver Employee for Approval History (ahe) - Aliases prefixed with AHE_
-            ahe.SYSTEMGENERATEDEMPLOYEEID AS AHE_SystemGeneratedEmployeeID,
+            ahe.SYSTEMGENERATEDEMPLOYEEID AS AHE_SysGenEmpID,
             ahe.EMPLOYEEID AS AHE_EmployeeID,
             ahe.NAME AS AHE_Name,
             ahe.DESIGNATION AS AHE_Designation,
-            ahe.CONTACTINFORMATION AS AHE_ContactInformation,
-            ahe.ALTERNATECONTACTINFORMATION AS AHE_AlternateContactInformation,
+            ahe.CONTACTINFORMATION AS AHE_ContactInfo,
+            ahe.ALTERNATECONTACTINFORMATION AS AHE_AltContactInfo,
             ahe.FACILITYID AS AHE_FacilityID
 
         FROM VISITREQUEST vr
@@ -208,27 +208,27 @@ namespace VmsApi.Repositories
                         {
                             existingRequest.RequestingEmployee = new Employee
                             {
-                                SystemGeneratedEmployeeId = (int)reDynamic.RE_SYSTEMGENERATEDEMPLOYEEID,
+                                SystemGeneratedEmployeeId = (int)reDynamic.RE_SYSGENEMPID,
                                 EmployeeId = reDynamic.RE_EMPLOYEEID,
                                 Name = reDynamic.RE_NAME,
                                 Designation = reDynamic.RE_DESIGNATION,
                                 ContactInformation = reDynamic.RE_CONTACTINFORMATION,
-                                AlternateContactInformation = reDynamic.RE_ALTERNATECONTACTINFORMATION,
+                                AlternateContactInformation = reDynamic.RE_ALTCONTACTINFO,
                                 FacilityId = (int)reDynamic.RE_FACILITYID,                               
                             };
                         }
 
                         // Manually map LastUpdatedByEmployee from dynamic
-                        if (lueDynamic != null && lueDynamic.LUE_SYSTEMGENERATEDEMPLOYEEID != null)
+                        if (lueDynamic != null && lueDynamic.LUE_SYSGENEMPID != null)
                         {
                             existingRequest.LastUpdatedByEmployee = new Employee
                             {
-                                SystemGeneratedEmployeeId = (int)lueDynamic.LUE_SYSTEMGENERATEDEMPLOYEEID,
+                                SystemGeneratedEmployeeId = (int)lueDynamic.LUE_SYSGENEMPID,
                                 EmployeeId = lueDynamic.LUE_EMPLOYEEID,
                                 Name = lueDynamic.LUE_NAME,
                                 Designation = lueDynamic.LUE_DESIGNATION,
-                                ContactInformation = lueDynamic.LUE_CONTACTINFORMATION,
-                                AlternateContactInformation = lueDynamic.LUE_ALTERNATECONTACTINFORMATION,
+                                ContactInformation = lueDynamic.LUE_ContactInfo,
+                                AlternateContactInformation = lueDynamic.LUE_ALTCONTACTINFO,
                                 FacilityId = (int)lueDynamic.LUE_FACILITYID,
                             };
                         }
@@ -239,16 +239,16 @@ namespace VmsApi.Repositories
                         // Assign escort assignment if not null (one-to-one)
                         if (ea != null)
                         {
-                            if (eeDynamic != null && eeDynamic.EE_SYSTEMGENERATEDEMPLOYEEID != null)
+                            if (eeDynamic != null && eeDynamic.EE_SYSGENEMPID != null)
                             {
                                 ea.EscortEmployee = new Employee
                                 {
-                                    SystemGeneratedEmployeeId = (int)eeDynamic.EE_SYSTEMGENERATEDEMPLOYEEID,
+                                    SystemGeneratedEmployeeId = (int)eeDynamic.EE_SYSGENEMPID,
                                     EmployeeId = eeDynamic.EE_EMPLOYEEID,
                                     Name = eeDynamic.EE_NAME,
                                     Designation = eeDynamic.EE_DESIGNATION,
-                                    ContactInformation = eeDynamic.EE_CONTACTINFORMATION,
-                                    AlternateContactInformation = eeDynamic.EE_ALTERNATECONTACTINFORMATION,
+                                    ContactInformation = eeDynamic.EE_CONTACTINFO,
+                                    AlternateContactInformation = eeDynamic.EE_ALTCONTACTINFO,
                                     FacilityId = (int)eeDynamic.EE_FACILITYID,
                                 };
                             }
@@ -264,16 +264,16 @@ namespace VmsApi.Repositories
                         // Add approval history if not null and not already added
                         if (ah != null && !existingRequest.ApprovalHistory.Any(history => history.HistoryId == ah.HistoryId))
                         {
-                            if (aheDynamic != null && aheDynamic.AHE_SYSTEMGENERATEDEMPLOYEEID != null)
+                            if (aheDynamic != null && aheDynamic.AHE_SYSGENEMPID != null)
                             {
                                 ah.ApproverEmployee = new Employee
                                 {
-                                    SystemGeneratedEmployeeId = (int)aheDynamic.AHE_SYSTEMGENERATEDEMPLOYEEID,
+                                    SystemGeneratedEmployeeId = (int)aheDynamic.AHE_SYSGENEMPID,
                                     EmployeeId = aheDynamic.AHE_EMPLOYEEID,
                                     Name = aheDynamic.AHE_NAME,
                                     Designation = aheDynamic.AHE_DESIGNATION,
-                                    ContactInformation = aheDynamic.AHE_CONTACTINFORMATION,
-                                    AlternateContactInformation = aheDynamic.AHE_ALTERNATECONTACTINFORMATION,
+                                    ContactInformation = aheDynamic.AHE_CONTACTINFO,
+                                    AlternateContactInformation = aheDynamic.AHE_ALTCONTACTINFO,
                                     FacilityId = (int)aheDynamic.AHE_FACILITYID,                                    
                                 };
                             }
@@ -286,7 +286,7 @@ namespace VmsApi.Repositories
                     new { RequestId = requestId }, // Parameter for the WHERE clause
                                                    // The splitOn values are the names of the columns that mark the start of a new object.
                                                    // These must match the aliases in the SQL query.
-                    splitOn: "RE_SystemGeneratedEmployeeID,LUE_SystemGeneratedEmployeeID,FacilityID,AssignmentID,EE_SystemGeneratedEmployeeID,VisitorID,VehicleID,HistoryId,AHE_SystemGeneratedEmployeeID"
+                    splitOn: "RE_SysGenEmpID,LUE_SysGenEmpID,FacilityID,AssignmentID,EE_SysGenEmpID,VisitorID,VehicleID,HistoryId,AHE_SysGenEmpID"
                 );
 
                 return visitRequestDictionary.Values.FirstOrDefault();
