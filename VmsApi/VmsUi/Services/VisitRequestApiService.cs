@@ -25,7 +25,30 @@ namespace VmsUi.Services
             _httpClient.Timeout = TimeSpan.FromSeconds(300);
             _httpContextAccessor = httpContextAccessor;
         }
+        public async Task<T> PostAsync<T>(string endpoint, HttpContent content)
+        {           
+            var response = await _httpClient.PostAsync($"{_apiBaseUrl}/{endpoint}", content);
+            await EnsureSuccessStatusCode(response);
+            var jsonContent = await response.Content.ReadAsStringAsync();
+            return JsonSerializer.Deserialize<T>(jsonContent, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        }
 
+        public async Task<T> GetAsync<T>(string endpoint)
+        {            
+            var response = await _httpClient.GetAsync($"{_apiBaseUrl}/{endpoint}");
+            await EnsureSuccessStatusCode(response);
+            var jsonContent = await response.Content.ReadAsStringAsync();
+            return JsonSerializer.Deserialize<T>(jsonContent, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        }
+
+        private async Task EnsureSuccessStatusCode(HttpResponseMessage response)
+        {
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                throw new ApiException(response.StatusCode, errorContent, $"API call failed with status code {response.StatusCode}.");
+            }
+        }
         /// <summary>
         /// Adds the JWT token from session to the request headers
         /// </summary>
@@ -34,10 +57,9 @@ namespace VmsUi.Services
             var token = _httpContextAccessor.HttpContext?.Session.GetString(ConstVariable.KeyToken); // ✅ use constant
             _httpClient.DefaultRequestHeaders.Authorization =
                 string.IsNullOrEmpty(token) ? null : new AuthenticationHeaderValue("Bearer", token);
-        }
+        }       
 
-
-        public async Task<int?> CreateVisitRequestAsync(VisitRequestCreateDto requestDto)
+        public async Task<VisitRequestDetailsDto> CreateVisitRequestAsync(VisitRequestCreateDto requestDto)
         {
             AddAuthorizationHeader();
 
@@ -46,98 +68,42 @@ namespace VmsUi.Services
                 Encoding.UTF8,
                 "application/json"
             );
-
-            var response = await _httpClient.PostAsync($"{_apiBaseUrl}/VisitRequests", jsonContent);
-
-            if (response.IsSuccessStatusCode)
-            {
-                var responseContent = await response.Content.ReadAsStringAsync();
-                return JsonSerializer.Deserialize<int>(responseContent);
-            }
-
-            var errorContent = await response.Content.ReadAsStringAsync();
-            System.Console.WriteLine($"Error creating visit request: {response.StatusCode} - {errorContent}");
-            return null;
+            return await PostAsync<VisitRequestDetailsDto>("VisitRequests", jsonContent);                        
         }
 
         public async Task<VisitRequest> GetVisitRequestByIdAsync(int id)
         {
             AddAuthorizationHeader();
-            var response = await _httpClient.GetAsync($"{_apiBaseUrl}/VisitRequests/{id}");
-
-            if (response.IsSuccessStatusCode)
-            {
-                var jsonContent = await response.Content.ReadAsStringAsync();
-                return JsonSerializer.Deserialize<VisitRequest>(jsonContent, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-            }
-
-            System.Console.WriteLine($"Error fetching visit request: {response.StatusCode}");
-            return null;
+            return await GetAsync<VisitRequest>($"VisitRequests/{id}");            
         }
 
         public async Task<List<Employee>> GetEmployeesAsync()
         {
             AddAuthorizationHeader();
-            var response = await _httpClient.GetAsync($"{_apiBaseUrl}/Employees");
-            response.EnsureSuccessStatusCode();
-
-            var jsonContent = await response.Content.ReadAsStringAsync();
-            return JsonSerializer.Deserialize<List<Employee>>(jsonContent, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            return await GetAsync<List<Employee>>($"Employees");           
         }
 
         public async Task<List<Facility>> GetFacilitiesAsync()
         {
             AddAuthorizationHeader();
-            var response = await _httpClient.GetAsync($"{_apiBaseUrl}/Facilities");
-            response.EnsureSuccessStatusCode();
-
-            var jsonContent = await response.Content.ReadAsStringAsync();
-            return JsonSerializer.Deserialize<List<Facility>>(jsonContent, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            return await GetAsync<List<Facility>>($"Facilities");            
         }
 
         public async Task<List<Employee>> SearchEmployeesAsync(string term)
         {
             AddAuthorizationHeader();
-            var url = $"{_apiBaseUrl}/Employees/SearchEmployees?searchTerm={Uri.EscapeDataString(term)}";
-            var response = await _httpClient.GetAsync(url);
-            response.EnsureSuccessStatusCode();
-
-            var json = await response.Content.ReadAsStringAsync();
-            return JsonSerializer.Deserialize<List<Employee>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            return await GetAsync<List<Employee>>($"Employees/SearchEmployees?searchTerm={Uri.EscapeDataString(term)}");          
         }
 
         public async Task<LoginResponse> CheckLoginCredential(LoginRequestDto loginRequestDto)
-        {
-            // Login does not need token
+        {           
             var jsonContent = new StringContent(
                 JsonSerializer.Serialize(loginRequestDto, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }),
                 Encoding.UTF8,
                 "application/json"
             );
 
-            var response = await _httpClient.PostAsync($"{_apiBaseUrl}/Auth/login", jsonContent);
-
-            var responseContent = await response.Content.ReadAsStringAsync();
-            System.Console.WriteLine($"Login API response: {responseContent}");
-
-            if (response.IsSuccessStatusCode)
-            {
-                var loginResponse = JsonSerializer.Deserialize<LoginResponse>(responseContent,
-                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-
-                // Store JWT token string in session
-                if (loginResponse?.Token != null && !string.IsNullOrEmpty(loginResponse.Token.TokenId))
-                {
-                   _httpContextAccessor.HttpContext.Session.SetString(ConstVariable.KeyToken, loginResponse.Token.TokenId);
-                }
-
-                return loginResponse;
-            }
-
-            {
-                System.Console.WriteLine($"Error validating login: {response.StatusCode} - {responseContent}");
-                return null;
-            }
+            return await PostAsync<LoginResponse>("Auth/login", jsonContent);          
         }
     }
 }

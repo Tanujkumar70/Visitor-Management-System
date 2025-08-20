@@ -14,8 +14,8 @@ namespace Vms.Models.DTO
         public DateTime DateOfVisit { get; set; }
         public DateTime? TimeOfVisitStart { get; set; }
         public DateTime? TimeOfVisitEnd { get; set; }
-        public string EmergencyContactInfo { get; set; }
-        public string Remarks { get; set; }
+        public string? EmergencyContactInfo { get; set; }
+        public string? Remarks { get; set; }
         public int DepartmentId { get; set; }
         public int FacilityId { get; set; } // Moved here as it's common to both input and output
     }

@@ -1,4 +1,6 @@
 // VmsUi/Controllers/HomeController.cs
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
 using Vms.Models;
@@ -8,6 +10,7 @@ using VmsUi.Services; // Using the UI-specific service
 
 namespace VmsUi.Controllers
 {
+    [Authorize]
     public class HomeController : Controller
     {
         private readonly VisitRequestApiService _visitRequestApiService;
@@ -38,16 +41,16 @@ namespace VmsUi.Controllers
             {
                 var newRequestId = await _visitRequestApiService.CreateVisitRequestAsync(model);
 
-                if (newRequestId.HasValue)
-                {
-                    ViewBag.Message = $"Visit request created successfully! ID: {newRequestId.Value}";
-                    ModelState.Clear(); // Clear form data after successful submission
-                    return View("Index", new VisitRequestCreateDto()); // Return to a fresh form
-                }
-                else
-                {
-                    ViewBag.Message = "Failed to create visit request. Please check API logs.";
-                }
+                //if (newRequestId.HasValue)
+                //{
+                //    ViewBag.Message = $"Visit request created successfully! ID: {newRequestId.Value}";
+                //    ModelState.Clear(); // Clear form data after successful submission
+                //    return View("Index", new VisitRequestCreateDto()); // Return to a fresh form
+                //}
+                //else
+                //{
+                //    ViewBag.Message = "Failed to create visit request. Please check API logs.";
+                //}
             }
             else
             {
@@ -62,11 +65,16 @@ namespace VmsUi.Controllers
             return View();
         }
 
-        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]       
         public IActionResult Error()
         {
-            // You might need to define ErrorViewModel in Vms.SharedModels or VmsUi.Models
-            return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+            // Retrieve the exception details (optional, but good for logging)
+            var exceptionDetails = HttpContext.Features.Get<IExceptionHandlerPathFeature>();
+
+            //_logger.LogError(exceptionDetails?.Error, "An unhandled exception occurred.");
+
+            // Return the shared error view
+            return View("Error", new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
         }
     }
 

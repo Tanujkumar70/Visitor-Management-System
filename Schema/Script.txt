@@ -86,8 +86,8 @@ CREATE TABLE VISITREQUEST (
     RequestingEmployeeSnapshot VARCHAR2(4000) NULL,
     PurposeOfVisit VARCHAR2(500) NOT NULL,
     DateOfVisit DATE NOT NULL,
-    TimeOfVisitStart TIMESTAMP NOT NULL,
-    TimeOfVisitEnd TIMESTAMP NOT NULL,
+    TimeOfVisitStart TIMESTAMP NULL,
+    TimeOfVisitEnd TIMESTAMP NULL,
     ActualExitDate DATE,
     ActualExitTime TIMESTAMP,
     FacilityID NUMBER(10) NOT NULL,
@@ -157,8 +157,7 @@ CREATE TABLE ESCORTASSIGNMENT (
 -- 'ApproverSnapshot' stores a JSON snapshot of the employee's details at the time of approval.
 CREATE TABLE APPROVALHISTORY (
     HistoryID NUMBER(10) PRIMARY KEY,
-    VisitRequestID NUMBER(10) NOT NULL,
-    ApproverRole VARCHAR2(50) NOT NULL,
+    VisitRequestID NUMBER(10) NOT NULL,    
     ApproverEmployeeID NUMBER(10) NOT NULL,
     ApproverSnapshot VARCHAR2(4000) NULL,
     Action VARCHAR2(50) NOT NULL,

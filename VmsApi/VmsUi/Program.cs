@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using NToastNotify;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,13 +10,21 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddHttpContextAccessor();
 
 // Add session support
-builder.Services.AddDistributedMemoryCache();
+//builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
 {
     options.IdleTimeout = TimeSpan.FromMinutes(30);
     options.Cookie.HttpOnly = true;
     options.Cookie.IsEssential = true;
 });
+
+// Add services to the container.
+builder.Services.AddControllersWithViews().AddNToastNotifyToastr(
+    new ToastrOptions()
+    {
+        ProgressBar = false,
+        PositionClass = ToastPositions.TopRight
+    }); ;
 
 // ? Add cookie authentication
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -37,9 +46,16 @@ builder.Services.AddHttpClient<VmsUi.Services.VisitRequestApiService>();
 var app = builder.Build();
 
 // Configure middleware
-if (!app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment())
 {
+    // Detailed exception page for developers
+    app.UseDeveloperExceptionPage();
+}
+else
+{
+    // Use a custom error handling page for production
     app.UseExceptionHandler("/Home/Error");
+    app.UseHsts();
 }
 
 app.UseStaticFiles();

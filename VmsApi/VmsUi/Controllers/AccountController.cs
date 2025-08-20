@@ -63,16 +63,14 @@ namespace VmsUi.Controllers
                     IsPersistent = true,
                     ExpiresUtc = DateTimeOffset.UtcNow.AddMinutes(30)
                 };
-
-                // ✅ Sign in with cookie
+               
                 await HttpContext.SignInAsync(
                     CookieAuthenticationDefaults.AuthenticationScheme,
                     new ClaimsPrincipal(claimsIdentity),
                     authProperties);
-
-                // ✅ Also keep JWT in session (for API calls)
+              
                 HttpContext.Session.SetString(ConstVariable.userInfo, JsonSerializer.Serialize(loginResponse));
-
+                HttpContext.Session.SetString(ConstVariable.KeyToken, loginResponse.Token.TokenId);
                 // Redirect to returnUrl if provided
                 if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
                     return Redirect(returnUrl);
@@ -89,6 +87,7 @@ namespace VmsUi.Controllers
         // ✅ Logout - allow anonymous so redirect always works
         [HttpGet]
         [AllowAnonymous]
+        [Authorize]
         public async Task<IActionResult> Logout()
         {
             // Clear cookie + session

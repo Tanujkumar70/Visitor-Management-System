@@ -59,7 +59,7 @@ namespace VmsApi.Controllers
             var token = await _repo.CreateTokenAsync(employee.SystemGeneratedEmployeeId);
             var roles = (await _repo.GetEmployeeRolesAsync(employee.SystemGeneratedEmployeeId)).ToList();
             var permissions = (await _repo.GetEmployeePermissionsAsync(employee.SystemGeneratedEmployeeId)).ToList();
-
+            
             var loginResponse = new LoginResponse
             {
                 Token = token, // Return the simple Token object
@@ -67,7 +67,8 @@ namespace VmsApi.Controllers
                 EmployeeId = employee.EmployeeId,
                 Name = employee.Name,
                 Roles = roles,
-                Permissions = permissions
+                Permissions = permissions,
+                EmployeeDepartments = employee.EmployeeDepartments,
             };
 
             return Ok(loginResponse);          
