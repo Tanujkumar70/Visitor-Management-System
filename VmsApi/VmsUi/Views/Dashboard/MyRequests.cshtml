@@ -1,0 +1,36 @@
+﻿@model IEnumerable<Vms.Models.DTO.VisitRequestDetailsDto>
+
+<h2>My Submitted Requests</h2>
+
+<table class="table table-bordered table-striped">
+    <thead>
+        <tr>
+            <th>Request ID</th>
+            <th>Purpose</th>
+            <th>Date of Visit</th>
+            <th>Status</th>
+            <th>Facility</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (Model != null && Model.Any())
+        {
+            foreach (var request in Model)
+            {
+                <tr>
+                    <td>@request.RequestId</td>
+                    <td>@request.PurposeOfVisit</td>
+                    <td>@request.DateOfVisit.ToString("dd/MM/yyyy")</td>
+                    <td>@request.CurrentStatus</td>
+                    <td>@request.TargetFacility?.FacilityName</td>
+                </tr>
+            }
+        }
+        else
+        {
+            <tr>
+                <td colspan="7" class="text-center">No requests found.</td>
+            </tr>
+        }
+    </tbody>
+</table>

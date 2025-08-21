@@ -59,11 +59,18 @@ namespace VmsUi.Controllers
         {
             try
             {
+                if (requestDto.Visitors.Count<1)
+                {
+                    ModelState.AddModelError("VisitorRequired","Atleast One Visitor required");
+                }
+
                 if (!ModelState.IsValid)
                 {
                     ViewBag.Facilities = await _visitRequestApiService.GetFacilitiesAsync();
                     return View(requestDto);
                 }
+
+                
 
                 // ---------------- FILE UPLOAD HANDLING ----------------
                 string uploadsRoot = Path.Combine(Directory.GetCurrentDirectory(), "Uploads");
@@ -107,6 +114,7 @@ namespace VmsUi.Controllers
                                 }
 
                                 visitor.IDPhotoPDF = $"/Uploads/{folderName}/{Path.GetFileName(filePath)}";
+                                //visitor.IsIDProofProvided = true;
                             }
                             catch (Exception ex)
                             {

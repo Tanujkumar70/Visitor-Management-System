@@ -105,5 +105,12 @@ namespace VmsUi.Services
 
             return await PostAsync<LoginResponse>("Auth/login", jsonContent);          
         }
+
+        public async Task<List<VisitRequestDetailsDto>> GetMyRequestsAsync()
+        {
+            AddAuthorizationHeader();
+            return await GetAsync<List<VisitRequestDetailsDto>>("VisitRequests/MyRequests");
+        }
+
     }
 }
