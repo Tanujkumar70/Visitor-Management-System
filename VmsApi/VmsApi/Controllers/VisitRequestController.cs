@@ -69,7 +69,7 @@ namespace VmsApi.Controllers
                 foreach (var visitor in visitRequestDto.Visitors)
                 {
                     // Conditional Validation:
-                    if (visitor.IsIDProofProvided && visitor.IDPhotoPDF == null)
+                    if (visitor.IsIDProofProvided && string.IsNullOrEmpty(visitor.IDPhotoPDF))
                     {
                         return BadRequest(new { message = $"ID proof is required for visitor '{visitor.Name}' but no file was provided." });
                     }
