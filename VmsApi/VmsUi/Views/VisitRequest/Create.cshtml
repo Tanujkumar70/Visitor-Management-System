@@ -12,8 +12,10 @@
     </div>
     <div class="card-body">
         <form asp-action="Create" asp-controller="VisitRequest" method="post" enctype="multipart/form-data">
-            @Html.AntiForgeryToken()
-
+            @Html.AntiForgeryToken()       
+            <div class="text-red-600 font-semibold mb-4">
+                @Html.ValidationSummary(false, "", new { @class = "list-disc list-inside" })
+            </div>
             <div class="row">
                 <div class="col-md-6">
                     <div class="form-group"><label>Purpose of Visit <span class="text-danger">*</span></label><input type="text" class="form-control" name="PurposeOfVisit" maxlength="100" required></div>
@@ -38,8 +40,8 @@
                         <label>Place of Visit <span class="text-danger">*</span></label>
                         <select class="form-control" name="PlaceOfVisit" required>
                             <option value="">-- Select Place --</option>
-                            <option value="KoteshwarDam">Koteshwar Dam</option>
-                            <option value="TehriPowerHouse">Tehri Power House</option>
+                            <option value="Koteshwar Dam">Koteshwar Dam</option>
+                            <option value="Tehri Power House">Tehri Power House</option>
                         </select>
                     </div>
                     <div class="form-group"><label>Remarks <span class="text-danger"> </span></label><input type="text" class="form-control" name="Remarks" maxlength="100"></div>
@@ -251,6 +253,7 @@
 
 
             <hr class="mt-4" />
+            <input type="hidden" id="hiddenVisitorInputs" />
             <button type="submit" class="btn btn-primary">Submit Request</button>
             <button type="button" id="resetFormBtn" class="btn btn-secondary ml-2">Reset Form</button>
         </form>
@@ -264,112 +267,172 @@
 
     <script>
         $(document).ready(function () {
+                    // This array will hold data for displaying in the table and managing removal.
+        // The actual form elements for submission will be dynamically added to the DOM.
+        let visitorsData = [];
+        // This counter ensures unique naming for MVC model binding (e.g., Visitors[0], Visitors[1])
+        let currentVisitorCount = 0;
 
-            // ---------- Visitors logic ----------
-                    let visitors = [];
+        // Handler for adding a new visitor
+        $('#addVisitorBtn').on('click', function () {
+            // Collect data from the visitor input fields
+            const visitorName = $('#visitorName').val().trim();
+            const visitorContact = $('#visitorContact').val().trim();
+            const visitorGender = $('#visitorGender').val();
+            const visitorAddress = $('#visitorAddress').val().trim();
+            const visitorNationality = $('#visitorNationality').val().trim();
+            const visitorEmail = $('#visitorEmail').val().trim();
+            const visitorIdType = $('#visitorIdType').val();
+            const visitorIdNumber = $('#visitorIdNumber').val().trim();
+            const fileInput = document.getElementById('visitorIdProof');
+            const file = fileInput.files[0]; // The actual File object
 
-        function renderVisitors() {
-            const listElement = $('#visitorsList');
-            listElement.empty();
+            // // Basic client-side validation
+            // if (!visitorName || !visitorContact || !visitorIdNumber || !visitorIdType) {
+            //     // Using a simple alert for demonstration. In a real app, use a modal or inline message.
+            //     console.warn('Please fill in Name, Contact, ID Type, and ID Number for the visitor.');
+            //     return;
+            // }
 
-            if (visitors.length > 0) {
-                const table = $(`
-                    <table class="table table-bordered">
-                        <thead>
-                            <tr>
-                                <th>Name</th>
-                                <th>Contact</th>
-                                <th>ID Type</th>
-                                <th>ID Number</th>
-                                <th>ID Proof</th>
-                                <th>Action</th>
-                            </tr>
-                        </thead>
-                        <tbody></tbody>
-                    </table>
-                `);
-                 // <td>${visitor.idFile ? `<a href="${visitor.idFile}" target="_blank">View/Download</a>` : 'Not uploaded'}</td>
-                visitors.forEach((visitor, index) => {
-                    const row = $(`
-                        <tr>
-                            <td><input type="text" name="Visitors[${index}].Name" value="${visitor.name}" class="form-control" readonly></td>
-                            <td><input type="text" name="Visitors[${index}].ContactNumber" value="${visitor.contact}" class="form-control" readonly></td>
-                            <td><input type="text" name="Visitors[${index}].IDCardType" value="${visitor.idType}" class="form-control" readonly></td>
-                            <td><input type="text" name="Visitors[${index}].IDNumber" value="${visitor.idNumber}" class="form-control" readonly></td>
-                            <td></td>
-                            <td><button type="button" class="btn btn-danger btn-sm remove-visitor" data-index="${index}">Remove</button></td>
-                        </tr>
-                    `);
+            // --- Dynamically create hidden input elements for the current visitor's data ---
+            // These inputs will be submitted with the main form.
+            const hiddenInputsContainer = $('#hiddenVisitorInputs');
 
-                   // Add the file input itself (with unique name) for ASP.NET to pick up
-                    const fileCell = $('<td></td>');
-                    if (visitor.fileObject) {
-                        const fileInput = $('<input type="file" class="form-control-file" />');
-                        fileInput.attr('name', `Visitors[${index}].IDPhotoPDF`);
-                        fileCell.append(fileInput);
-                    } else {
-                        fileCell.text('No file selected');
-                    }
+            // Create a unique identifier for this set of visitor inputs, useful for removal
+            const uniqueIdForVisitorInputs = `visitor-inputs-${currentVisitorCount}`;
 
-            row.find('td').eq(4).replaceWith(fileCell);
-                    // Hidden inputs for other properties
-                    row.append(`<input type="hidden" name="Visitors[${index}].Gender" value="${visitor.gender}" />`);
-                    row.append(`<input type="hidden" name="Visitors[${index}].Address" value="${visitor.address}" />`);
-                    row.append(`<input type="hidden" name="Visitors[${index}].Nationality" value="${visitor.nationality}" />`);
-                    row.append(`<input type="hidden" name="Visitors[${index}].EmailAddress" value="${visitor.email}" />`);
-                    row.append(`<input type="hidden" name="Visitors[${index}].IDPhotoPDF" value="${visitor.idFile}" />`);
-                    row.append(`<input type="hidden" name="Visitors[${index}].IsIDProofProvided" value="${visitor.idFile ? 'true' : 'false'}" />`);
+            // Create a container div for this visitor's hidden inputs to facilitate easy removal
+            const visitorSpecificHiddenDiv = $(`<div id="${uniqueIdForVisitorInputs}"></div>`);
 
-                    table.find('tbody').append(row);
-                });
+            // Append hidden text inputs
+            visitorSpecificHiddenDiv.append(`<input type="hidden" name="Visitors[${currentVisitorCount}].Name" value="${visitorName}" />`);
+            visitorSpecificHiddenDiv.append(`<input type="hidden" name="Visitors[${currentVisitorCount}].ContactNumber" value="${visitorContact}" />`);
+            visitorSpecificHiddenDiv.append(`<input type="hidden" name="Visitors[${currentVisitorCount}].Gender" value="${visitorGender}" />`);
+            visitorSpecificHiddenDiv.append(`<input type="hidden" name="Visitors[${currentVisitorCount}].Address" value="${visitorAddress}" />`);
+            visitorSpecificHiddenDiv.append(`<input type="hidden" name="Visitors[${currentVisitorCount}].Nationality" value="${visitorNationality}" />`);
+            visitorSpecificHiddenDiv.append(`<input type="hidden" name="Visitors[${currentVisitorCount}].EmailAddress" value="${visitorEmail}" />`);
+            visitorSpecificHiddenDiv.append(`<input type="hidden" name="Visitors[${currentVisitorCount}].IDCardType" value="${visitorIdType}" />`);
+            visitorSpecificHiddenDiv.append(`<input type="hidden" name="Visitors[${currentVisitorCount}].IDNumber" value="${visitorIdNumber}" />`);
+            visitorSpecificHiddenDiv.append(`<input type="hidden" name="Visitors[${currentVisitorCount}].IsIDProofProvided" value="${file ? 'true' : 'false'}" />`);
 
-                listElement.append(table);
+            // --- Handle the file input ---
+            // For a traditional form post, the file MUST come from an <input type="file"> element.
+            // We clone the original file input, give it the correct name for MVC binding,
+            // and append it to our hidden container. The original input is then cleared.
+            if (file) {
+                const clonedFileInput = $(fileInput).clone(true); // `true` copies data and event handlers
+                // It's crucial to give the cloned input a new ID (optional but good practice)
+                // and the correct 'name' attribute for MVC binding.
+                clonedFileInput.attr('id', `visitorIdProof_${currentVisitorCount}`);
+                clonedFileInput.attr('name', `Visitors[${currentVisitorCount}].IDPhotoPDF`);
+
+                // Hide the cloned file input visually but keep it in the DOM for submission
+                clonedFileInput.addClass('hidden-file-input'); // Apply the CSS class to hide it
+                visitorSpecificHiddenDiv.append(clonedFileInput);
             }
 
-           // $('#visitorsJsonInput').val(JSON.stringify(visitors));
+            // Append the entire div containing all hidden inputs for this visitor to the form
+            hiddenInputsContainer.append(visitorSpecificHiddenDiv);
+
+            // Store data for display in the table and for easy removal management
+            // Also store a temporary URL for immediate preview
+            let filePreviewUrl = null;
+            if (file) {
+                filePreviewUrl = URL.createObjectURL(file); // Create a temporary URL for local preview
+            }
+
+            visitorsData.push({
+                displayUniqueId: uniqueIdForVisitorInputs, // Reference to the hidden div for removal
+                name: visitorName,
+                contact: visitorContact,
+                idType: visitorIdType,
+                idNumber: visitorIdNumber,
+                fileName: file ? file.name : 'No file chosen', // Display file name to user
+                fileObject: file, // Store the actual file object if needed for other client-side operations (optional)
+                filePreviewUrl: filePreviewUrl // Store the temporary URL for preview
+            });
+
+            // Re-render the display table
+            renderVisitorsTable();
+
+            // Increment the counter for the next visitor
+            currentVisitorCount++;
+
+            // Clear the "Add New Visitor" form fields
+            $('#visitor-form-section input, #visitor-form-section textarea, #visitor-form-section select').val('');
+            $('#visitorIdProof').val(''); // Explicitly clear the file input
+        });
+
+        // Function to render the display table of added visitors
+        function renderVisitorsTable() {
+            const listElement = $('#visitorsList');
+            listElement.empty(); // Clear existing rows
+
+                        const table = $(`
+                            <table class="table table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Contact</th>
+                                        <th>ID Type</th>
+                                        <th>ID Number</th>
+                                        <th>ID Proof</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        `);
+
+            if (visitorsData.length === 0) {
+                listElement.append('<tr><td colspan="6" class="text-center py-4 text-gray-500">No visitors added yet.</td></tr>');
+                return;
+            }
+
+            visitorsData.forEach((visitor) => {
+                const fileDisplay = visitor.filePreviewUrl ?
+                    `<a href="${visitor.filePreviewUrl}" target="_blank" class="text-blue-600 hover:text-blue-800 underline">View/Download</a>` :
+                    `${visitor.fileName}`; // Display file name if no preview possible (e.g., no file selected)
+
+                const row = $(`
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${visitor.name}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${visitor.contact}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${visitor.idType}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${visitor.idNumber}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${fileDisplay}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                            <button type="button" class="btn btn-danger btn-sm remove-visitor bg-red-500 hover:bg-red-600 text-white py-1 px-3 rounded-md transition duration-150 ease-in-out"
+                                    data-display-unique-id="${visitor.displayUniqueId}">Remove</button>
+                        </td>
+                    </tr>
+                `);
+                table.find('tbody').append(row);
+
+            });
+            listElement.append(table);
         }
 
-        // Add Visitor button
-        $('#addVisitorBtn').on('click', function () {
-
-            const fileInput = document.getElementById('visitorIdProof');
-            const file = fileInput.files[0]; // actual file object
-
-            const visitor = {
-                name: $('#visitorName').val().trim(),
-                contact: $('#visitorContact').val().trim(),
-                gender: $('#visitorGender').val(),
-                address: $('#visitorAddress').val().trim(),
-                nationality: $('#visitorNationality').val().trim(),
-                email: $('#visitorEmail').val().trim(),
-                idType: $('#visitorIdType').val(),
-                idNumber: $('#visitorIdNumber').val().trim(),
-                idFile: $('#visitorIdProof').val(),
-                fileObject: file || null
-            };
-
-            // ✅ Push visitor (all fields optional now)
-            visitors.push(visitor);
-            renderVisitors();
-
-            // ✅ Clear form fields
-            $('#visitor-form-section input, #visitor-form-section textarea, #visitor-form-section select').val('');
-
-            // ✅ Remove all required & stars
-            // $('#visitor-form-section .visitor-field').removeAttr('required');
-            // $('#visitor-form-section label .visitor-required').remove();
-            // $('#visitorIdType, #visitorIdNumber, #visitorIdProof').removeAttr('required');
-        });
-
-        // Remove Visitor
+        // Handler for removing a visitor from the list
         $('#visitorsList').on('click', '.remove-visitor', function () {
-            const index = $(this).data('index');
-            visitors.splice(index, 1);
-            renderVisitors();
+            const displayUniqueIdToRemove = $(this).data('display-unique-id');
 
-            // ✅ No required re-added, all fields optional
-        });
+            // Find the visitor data in our array to get the filePreviewUrl
+            const removedVisitor = visitorsData.find(v => v.displayUniqueId === displayUniqueIdToRemove);
+            if (removedVisitor && removedVisitor.filePreviewUrl) {
+                URL.revokeObjectURL(removedVisitor.filePreviewUrl); // Revoke the temporary URL to release memory
+            }
 
+            // Remove the corresponding hidden form inputs from the DOM
+            $(`#${displayUniqueIdToRemove}`).remove();
+
+            // Remove the visitor data from our JavaScript array
+            visitorsData = visitorsData.filter(v => v.displayUniqueId !== displayUniqueIdToRemove);
+
+            // Re-render the display table to reflect the removal
+            renderVisitorsTable();
+
+        });                
 
             // ---------- Vehicle type logic ----------
                            function handleVehicleTypeChange() {

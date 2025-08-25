@@ -49,7 +49,7 @@ namespace VmsUi.Controllers
             }
             catch (ApiException ex)
             {
-                _toastNotification.AddErrorToastMessage("Failed to search employee. Please try again.");
+                _toastNotification.AddErrorToastMessage("Failed to search employee. Please try again." + Environment.NewLine + ex.Message + Environment.NewLine + ex.ErrorContent.ToString());
                 return Json(new List<object>()); ;
             }
         }
@@ -65,13 +65,18 @@ namespace VmsUi.Controllers
                     ModelState.AddModelError("VisitorRequired", "Atleast One Visitor required");
                 }
 
+                if (!requestDto.Visitors.Exists(x => x.IsIDProofProvided && (!string.IsNullOrEmpty(x.IDPhotoPDF))))
+                {
+                    ModelState.AddModelError("VisitorRequired", "Atleast one Visitor must provide id proof.");
+                }
+
                 if (!ModelState.IsValid)
                 {
                     ViewBag.Facilities = await _visitRequestApiService.GetFacilitiesAsync();
                     return View(requestDto);
-                }
+                }                
 
-
+                
 
                 // ---------------- FILE UPLOAD HANDLING ----------------
                 string uploadsRoot = Path.Combine(Directory.GetCurrentDirectory(), "Uploads");
@@ -193,7 +198,7 @@ namespace VmsUi.Controllers
             }
             catch (ApiException ex)
             {
-                _toastNotification.AddErrorToastMessage("Failed to create visit request. Please try again.");
+                _toastNotification.AddErrorToastMessage("Failed to create visit request. Please try again." + Environment.NewLine + ex.Message+ Environment.NewLine + ex.ErrorContent.ToString());
                 ViewBag.Facilities = await _visitRequestApiService.GetFacilitiesAsync();
                 return View(requestDto);
             }
