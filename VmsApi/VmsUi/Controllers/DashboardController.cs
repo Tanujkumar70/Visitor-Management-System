@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Vms.Helper;
@@ -39,5 +40,40 @@ namespace VmsUi.Controllers
             // Pass the list of requests to the view
             return View(requests);
         }
+
+        // Inbox page - restricted to certain roles
+        [Authorize(Roles = "HOD,Facility Admin,Seq Desk 1,Seq Desk 2")]
+        public async Task<IActionResult> Inbox()
+        {
+            var role = User.FindFirstValue(ClaimTypes.Role);
+            List<VisitRequestSummaryDto> inboxRequests = new();
+
+            switch (role)
+            {
+                case "HOD":
+                    inboxRequests = await _visitRequestApiService.GetHodInboxRequestsAsync();
+                    break;
+
+                case "Facility Admin":
+                    inboxRequests = await _visitRequestApiService.GetFacilityAdminInboxRequestsAsync();
+                    break;
+
+                case "Seq Desk 1":
+                    inboxRequests = await _visitRequestApiService.GetSecurityDesk1InboxRequestsAsync();
+                    break;
+
+                case "Seq Desk 2":
+                    inboxRequests = await _visitRequestApiService.GetSecurityDesk2InboxRequestsAsync();
+                    break;
+
+                default:
+                    // Optional: return empty list or 403
+                    inboxRequests = new List<VisitRequestSummaryDto>();
+                    break;
+            }
+
+            return View(inboxRequests);
+        }
+
     }
 }

@@ -16,7 +16,7 @@ namespace Vms.Models.DTO
 
         // For Security Desk 1 photo capture
         public int? VisitorId { get; set; }
-        public string VisitorPhotoUrl { get; set; }
+        public string? VisitorPhotoUrl { get; set; }
     }
 
     public class ApprovalHistoryDto

@@ -39,6 +39,22 @@
                     <span>My Requests</span>
                 </a>
             </li>
+            @using System.Security.Claims
+            @{
+                var role = User.FindFirstValue(ClaimTypes.Role); // gets the first role
+                var allRoles = User.FindAll(ClaimTypes.Role).Select(r => r.Value); // gets all roles
+            }
+
+            @if (User.IsInRole("HOD") || User.IsInRole("Facility Admin") || User.IsInRole("Seq Desk 1") || User.IsInRole("Seq Desk 2"))
+            {
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("Inbox", "Dashboard")">
+                        <i class="bi bi-inbox"></i> Inbox
+                    </a>
+                </li>
+            }
+
+
             <li class="nav-item">
                 <a class="nav-link" href="#"><i class="fas fa-fw fa-id-card-alt"></i><span>Visitors</span></a>
             </li>

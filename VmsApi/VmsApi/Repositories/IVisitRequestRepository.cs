@@ -97,7 +97,7 @@ namespace VmsApi.Repositories
             -- Visitor (v)
             v.VISITORID AS VisitorID,
             v.VISITREQUESTID AS Visitor_VisitRequestID,
-            v.NAME AS Visitor_Name, -- Aliased to avoid conflict with employee name
+            v.NAME AS Name, -- Aliased to avoid conflict with employee name
             v.GENDER AS Gender,
             v.ADDRESS AS Address,
             v.NATIONALITY AS Nationality,
@@ -133,7 +133,7 @@ namespace VmsApi.Repositories
             ah.APPROVEREMPLOYEEID AS ApproverEmployeeId,
             ah.ACTION AS Action,
             ah.COMMENTS AS Comments,
-            ah.TIMESTAMP AS ActionTimestamp,
+            ah.TIMESTAMP AS Timestamp,
             ah.PREVIOUSSTATUS AS PreviousStatus,
             ah.NEWSTATUS AS NewStatus,
 

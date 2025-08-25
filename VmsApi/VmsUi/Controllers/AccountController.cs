@@ -47,13 +47,20 @@ namespace VmsUi.Controllers
 
             if (loginResponse?.Token != null && !string.IsNullOrEmpty(loginResponse.Token.TokenId))
             {
-               
+
                 var claims = new List<Claim>
                 {
                     new Claim(ClaimTypes.NameIdentifier, loginResponse.SystemGeneratedEmployeeId.ToString() ?? ""),
                     new Claim(ClaimTypes.Name, loginResponse.Name ?? ""),
                     new Claim(ConstVariable.KeyToken, loginResponse.Token.TokenId)
                 };
+                if (loginResponse.Roles != null && loginResponse.Roles.Any())
+                {
+                    foreach (var role in loginResponse.Roles)
+                    {
+                        claims.Add(new Claim(ClaimTypes.Role, role));
+                    }
+                }
 
                 var claimsIdentity = new ClaimsIdentity(
                     claims, CookieAuthenticationDefaults.AuthenticationScheme);

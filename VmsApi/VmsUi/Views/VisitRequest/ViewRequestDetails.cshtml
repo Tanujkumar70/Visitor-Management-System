@@ -1,0 +1,345 @@
+﻿@model Vms.Models.DTO.VisitRequestDetailsDto
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">Visit Request Details</h6>
+    </div>
+    <div class="card-body">
+   
+            <div class="row">
+                <!-- Line 1 -->
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label>Purpose of Visit</label>
+                        <input type="text" class="form-control" value="@Model.PurposeOfVisit" readonly />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label>Date</label>
+                        <input type="text" class="form-control" value="@Model.DateOfVisit.ToString("dd/MM/yyyy")" readonly />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label>Status</label>
+                        <input type="text" class="form-control" value="@Model.CurrentStatus" readonly />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label>Time of Visit</label>
+                        <input type="text" class="form-control" value="@(Model.TimeOfVisitStart.HasValue? Model.TimeOfVisitStart.Value.ToString("HH:mm") : "")" readonly />
+                    </div>
+                </div>
+               
+            </div>
+
+            <div class="row mt-2">
+                <!-- Line 2 -->
+                <div class="col-md-3">
+                    @if (Model.TargetFacility != null)
+                    {
+                        <div class="form-group">
+                            <label>Facility</label>
+                            <input type="text" class="form-control" value="@Model.TargetFacility.FacilityName" readonly />
+                        </div>
+                    }
+                </div>
+
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label>Remarks</label>
+                        <input type="text" class="form-control" value="@Model.Remarks ?? " " " readonly />
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    @if (Model.TargetFacility != null)
+                    {
+                        <div class="form-group">
+                            <label>Facility Address</label>
+                            <textarea class="form-control" readonly>@Model.TargetFacility.FacilityAddress</textarea>
+                        </div>
+                    }
+                </div>
+            </div>
+
+
+            <hr class="mt-4 mb-4" />
+
+            <!-- Requesting Employee -->
+            @if (Model.RequestingEmployee != null)
+            {
+                <h4 class="text-center mb-3">Requesting Employee</h4>
+                <div class="row mb-3">
+                    <div class="col-md-3">
+                        <label>Name</label>
+                        <input type="text" class="form-control" value="@Model.RequestingEmployee.Name" readonly />
+                    </div>
+                    <div class="col-md-3">
+                        <label>Employee ID</label>
+                        <input type="text" class="form-control" value="@Model.RequestingEmployee.EmployeeId" readonly />
+                    </div>
+                    <div class="col-md-3">
+                        <label>Designation</label>
+                        <input type="text" class="form-control" value="@Model.RequestingEmployee.Designation" readonly />
+                    </div>
+                    <div class="col-md-3">
+                        <label>Contact</label>
+                        <input type="text" class="form-control" value="@Model.RequestingEmployee.ContactInformation" readonly />
+                    </div>
+                </div>
+            }
+
+
+            <hr class="mt-4 mb-4" />
+
+            <!-- Visitors -->
+            @if (Model.Visitors != null && Model.Visitors.Any())
+            {
+                <h4 class="text-center mb-3">Visitor Details</h4>
+                @foreach (var v in Model.Visitors)
+                {
+                    <div class="row mb-3 border p-2 rounded align-items-center">
+                        <!-- Line 1: Name, Gender, Nationality -->
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Name</label>
+                                <input type="text" class="form-control" value="@v.Name" readonly />
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Gender</label>
+                                <input type="text" class="form-control" value="@v.Gender" readonly />
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Nationality</label>
+                                <input type="text" class="form-control" value="@v.Nationality" readonly />
+                            </div>
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <label>ID Document</label>&nbsp;
+                            @if (!string.IsNullOrEmpty(v.IDPhotoPDF))
+                            {
+                                <a href="@v.IDPhotoPDF" target="_blank" class="btn btn-sm btn-info">View ID</a>
+                            }
+                            else
+                            {
+                                <span>No Document</span>
+                            }
+                        </div>
+
+                        <!-- Line 2: Contact, ID Proof, Address -->
+                        <div class="col-md-3 mt-2">
+                            <div class="form-group">
+                                <label>Contact</label>
+                                <input type="text" class="form-control" value="@v.ContactNumber" readonly />
+                            </div>
+                        </div>
+                        <div class="col-md-3 mt-2">
+                            <div class="form-group">
+                                <label>ID Proof</label>
+                                <input type="text" class="form-control" value="@(v.IDCardType + " - " + v.IDNumber)" readonly />
+                            </div>
+                        </div>
+                        <div class="col-md-6 mt-2">
+                            <div class="form-group">
+                                <label>Address</label>
+                                <textarea class="form-control" readonly>@v.Address</textarea>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="alert alert-info">No visitors found for this request.</div>
+            }
+
+
+            <!-- Vehicle Details (readonly form-style) -->
+            @if (Model.VehicleDetails != null)
+            {
+                <h4 class="text-center mb-3">Vehicle Details</h4>
+
+                <!-- Line 1: Vehicle Type, Vehicle Number, Driver Name, Driver Contact -->
+                <div class="row mb-2">
+                    <div class="col-md-3">
+                        <label>Vehicle Type</label>
+                        <input type="text" class="form-control" value="@Model.VehicleDetails.VehicleType" readonly />
+                    </div>
+                    <div class="col-md-3">
+                        <label>Vehicle Number</label>
+                        <input type="text" class="form-control" value="@Model.VehicleDetails.VehicleNumber" readonly />
+                    </div>
+                    <div class="col-md-3">
+                        <label>Driver Name</label>
+                        <input type="text" class="form-control" value="@Model.VehicleDetails.DriverName" readonly />
+                    </div>
+                    <div class="col-md-3">
+                        <label>Driver Contact</label>
+                        <input type="text" class="form-control" value="@Model.VehicleDetails.DriverContactNumber" readonly />
+                    </div>
+                </div>
+
+                <!-- Line 2: Driving License, RC, Taxi Company, Taxi Driver ID Proof -->
+                <div class="row mb-2">
+                    <div class="col-md-3">
+                        <label>Driving License</label><br />
+                        @if (!string.IsNullOrEmpty(Model.VehicleDetails.DrivingLicense))
+                        {
+                            <a class="btn btn-sm btn-info" target="_blank" href="@Url.Content(Model.VehicleDetails.DrivingLicense)">View</a>
+                        }
+                        else
+                        {
+                            <input type="text" class="form-control" value="N/A" readonly />
+                        }
+                    </div>
+                    <div class="col-md-3">
+                        <label>RC</label><br />
+                        @if (!string.IsNullOrEmpty(Model.VehicleDetails.VehicleRC))
+                        {
+                            <a class="btn btn-sm btn-info" target="_blank" href="@Url.Content(Model.VehicleDetails.VehicleRC)">View</a>
+                        }
+                        else
+                        {
+                            <input type="text" class="form-control" value="N/A" readonly />
+                        }
+                    </div>
+                    <div class="col-md-3">
+                        <label>Taxi Company</label>
+                        <input type="text" class="form-control" value="@Model.VehicleDetails.TaxiCompanyName" readonly />
+                    </div>
+                    <div class="col-md-3">
+                        <label>Taxi Driver ID Proof</label><br />
+                        @if (!string.IsNullOrEmpty(Model.VehicleDetails.TaxiDriverIDProof))
+                        {
+                            <a class="btn btn-sm btn-info" target="_blank" href="@Url.Content(Model.VehicleDetails.TaxiDriverIDProof)">View Proof</a>
+                        }
+                        else
+                        {
+                            <input type="text" class="form-control" value="N/A" readonly />
+                        }
+                    </div>
+                </div>
+
+                <!-- Line 3: Taxi Driver Photo, Other Docs, Company Vehicle Other Details -->
+                <div class="row mb-2">
+                    <div class="col-md-3">
+                        <label>Taxi Driver Photo</label><br />
+                        @if (!string.IsNullOrEmpty(Model.VehicleDetails.TaxiDriverPhoto))
+                        {
+                            <img src="@Url.Content(Model.VehicleDetails.TaxiDriverPhoto)" alt="Taxi Driver"
+                                 class="img-thumbnail" style="max-width:140px;" />
+                        }
+                        else
+                        {
+                            <input type="text" class="form-control" value="N/A" readonly />
+                        }
+                    </div>
+                    <div class="col-md-3">
+                        <label>Other Docs</label><br />
+                        @if (!string.IsNullOrEmpty(Model.VehicleDetails.OtherDocs))
+                        {
+                            <a class="btn btn-sm btn-info" target="_blank" href="@Url.Content(Model.VehicleDetails.OtherDocs)">View</a>
+                        }
+                        else
+                        {
+                            <input type="text" class="form-control" value="N/A" readonly />
+                        }
+                    </div>
+                    <div class="col-md-6">
+                        <label>Company Vehicle Other Details</label>
+                        <textarea class="form-control" rows="2" readonly>@Model.VehicleDetails.CompanyVehicleOtherDetails</textarea>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-info">No vehicle details provided for this request.</div>
+            }
+
+            <hr>
+
+            <!-- Approval History -->
+            @if (Model.ApprovalHistory != null && Model.ApprovalHistory.Any())
+            {
+                <h4 class="text-center mb-3">Approval History</h4>
+                <div class="card p-3 mb-3">
+                    <table class="table table-bordered table-striped mt-3">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Previous Status</th>
+                                <th>New Status</th>
+                                <th>Comments</th>
+                                <th>Action</th>
+                                <th>Action Taken By</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var history in Model.ApprovalHistory)
+                            {
+                                <tr>
+                                    <td>@history.Timestamp.ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td>@history.PreviousStatus</td>
+                                    <td>@history.NewStatus</td>
+                                    <td>@(string.IsNullOrEmpty(history.Comments) ? "—" : history.Comments)</td>
+                                    <td>@history.Action</td>
+                                    <td>
+                                        @if (history.ApproverEmployee != null)
+                                        {
+                                            @($"{history.ApproverEmployee.Name} ({history.ApproverEmployee.Designation})")
+                                        }
+                                        else
+                                        {
+                                            <span>N/A</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-info">No approval history found for this request.</div>
+            }
+
+        @if (ViewBag.Source == "inbox")
+        {
+            <div class="mt-4">
+                <form asp-action="ProcessRequest" asp-controller="VisitRequest" method="post">
+                    <input type="hidden" name="id" value="@Model.RequestId" />
+
+                    <!-- Single comments input -->
+                    <input type="text" name="comments" placeholder="Enter comments" class="form-control mb-2" />
+
+                    <!-- Three buttons -->
+                    <button type="submit" name="actionType" value="approve" class="btn btn-success me-2">Approve</button>
+                    <button type="submit" name="actionType" value="reject" class="btn btn-danger me-2">Reject</button>
+                    <button type="submit" name="actionType" value="clarify" class="btn btn-warning">Return for Clarification</button>
+                </form>
+            </div>
+        }
+
+
+
+
+
+            <a href="@Url.Action("Index", "Dashboard")" class="btn btn-secondary mt-3">Back</a>
+      
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+            crossorigin="anonymous"></script>
+}
+

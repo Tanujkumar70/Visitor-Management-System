@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using NToastNotify;
 using System.IO;
+using System.Security.Claims;
 using Vms.Helper;
 using Vms.Models.DTO;
 using VmsUi.Services;
@@ -50,7 +51,7 @@ namespace VmsUi.Controllers
             {
                 _toastNotification.AddErrorToastMessage("Failed to search employee. Please try again.");
                 return Json(new List<object>()); ;
-            }            
+            }
         }
 
         [HttpPost]
@@ -59,9 +60,9 @@ namespace VmsUi.Controllers
         {
             try
             {
-                if (requestDto.Visitors.Count<1)
+                if (requestDto.Visitors.Count < 1)
                 {
-                    ModelState.AddModelError("VisitorRequired","Atleast One Visitor required");
+                    ModelState.AddModelError("VisitorRequired", "Atleast One Visitor required");
                 }
 
                 if (!ModelState.IsValid)
@@ -70,7 +71,7 @@ namespace VmsUi.Controllers
                     return View(requestDto);
                 }
 
-                
+
 
                 // ---------------- FILE UPLOAD HANDLING ----------------
                 string uploadsRoot = Path.Combine(Directory.GetCurrentDirectory(), "Uploads");
@@ -197,5 +198,91 @@ namespace VmsUi.Controllers
                 return View(requestDto);
             }
         }
+        [HttpGet]
+        public async Task<IActionResult> ViewRequestDetails(int id, string source)
+        {
+            try
+            {
+                // Call the API service to get visit request details
+                var requestDetails = await _visitRequestApiService.GetVisitRequestDetailsAsync(id);
+
+                if (requestDetails == null)
+                {
+                    _toastNotification.AddErrorToastMessage($"Visit Request with ID {id} not found.");
+                    return RedirectToAction("Index", "Dashboard");
+                }
+
+                // pass source information to view
+                ViewBag.Source = source;
+
+                return View(requestDetails); // Will use ViewRequestDetails.cshtml
+            }
+            catch (ApiException)
+            {
+                _toastNotification.AddErrorToastMessage("Failed to load visit request details. Please try again.");
+                return RedirectToAction("Index", "Dashboard");
+            }
+        }
+        [HttpPost]
+        public async Task<IActionResult> ProcessRequest(int id, string actionType, string comments)
+        {
+            try
+            {
+                var dto = new ApprovalActionDto
+                {
+                    RequestId = id,
+                    Comments = comments
+                };
+
+                switch (actionType.ToLower())
+                {
+                    case "approve":
+                        // HOD
+                        await _visitRequestApiService.RequestApproveHod(dto);
+                        // Facility Admin
+                        await _visitRequestApiService.RequestApproveFacilityAdmin(dto);
+                        // Security Desk 1
+                        await _visitRequestApiService.RequestApproveSecurityDesk1(dto);
+                        // Security Desk 2
+                        await _visitRequestApiService.RequestApproveSecurityDesk2(dto);
+                        break;
+
+                    case "reject":
+                        // HOD
+                        await _visitRequestApiService.RequestRejectHod(dto);
+                        // Facility Admin
+                        await _visitRequestApiService.RequestRejectFacilityAdmin(dto);
+                        // Security Desk 1
+                        await _visitRequestApiService.RequestRejectSecurityDesk1(dto);
+                        // Security Desk 2
+                        await _visitRequestApiService.RequestRejectSecurityDesk2(dto);
+                        break;
+
+                    case "clarify":
+                        // Single method for all roles
+                        string clarificationMessage = await _visitRequestApiService.RequestClarify(dto);
+                        _toastNotification.AddInfoToastMessage(clarificationMessage);
+                        break;
+
+                    default:
+                        _toastNotification.AddErrorToastMessage("Invalid action.");
+                        return RedirectToAction("Inbox");
+                }
+
+                if (actionType.ToLower() != "clarify")
+                    _toastNotification.AddSuccessToastMessage($"Request {actionType}d successfully.");
+            }
+            catch (Exception ex)
+            {
+                _toastNotification.AddErrorToastMessage($"Failed to {actionType} request: {ex.Message}");
+            }
+
+            return RedirectToAction("Inbox");
+        }
+
+
+
+
+
     }
 }

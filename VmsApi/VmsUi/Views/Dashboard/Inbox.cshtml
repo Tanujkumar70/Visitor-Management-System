@@ -1,0 +1,42 @@
+﻿@model List<Vms.Models.DTO.VisitRequestSummaryDto>
+
+<h2>Inbox</h2>
+
+@if (Model != null && Model.Any())
+{
+    <table class="table table-bordered table-striped">
+        <thead>
+            <tr>
+               
+                <th>Purpose</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var request in Model)
+            {
+                <tr>
+                    
+                    <td>@request.PurposeOfVisit</td>
+                    <td>@request.DateOfVisit.ToString("dd/MM/yyyy")</td>
+                    <td>@request.CurrentStatus</td>
+                    <td>
+                        <a href="@Url.Action("ViewRequestDetails", "VisitRequest", new { id = request.RequestId, source = "inbox" })"
+                           class="btn btn-primary btn-sm">
+                            View Details
+                        </a>
+
+                    </td>
+
+
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <div class="alert alert-info">No requests in your inbox.</div>
+}
