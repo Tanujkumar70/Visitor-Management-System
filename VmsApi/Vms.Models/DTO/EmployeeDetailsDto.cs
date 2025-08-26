@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -16,5 +17,109 @@ namespace Vms.Models.DTO
         public string AlternateContactInformation { get; set; }
         public int FacilityId { get; set; }
         public bool IsActive { get; set; }
-    }   
+    }
+    /// <summary>
+    /// DTO for creating a new employee.
+    /// </summary>
+    public class EmployeeCreateDto
+    {
+        [Required(ErrorMessage = "Employee ID is required.")]
+        [StringLength(50, ErrorMessage = "Employee ID cannot exceed 50 characters.")]
+        public string EmployeeId { get; set; } // User-defined employee ID (e.g., HR-assigned)
+
+        [Required(ErrorMessage = "Employee Name is required.")]
+        [StringLength(100, ErrorMessage = "Employee Name cannot exceed 100 characters.")]
+        public string Name { get; set; }
+
+        [Required(ErrorMessage = "Designation is required.")]
+        [StringLength(100, ErrorMessage = "Designation cannot exceed 100 characters.")]
+        public string Designation { get; set; }
+
+        [Required(ErrorMessage = "Contact Information is required.")]
+        [StringLength(100, ErrorMessage = "Contact Information cannot exceed 100 characters.")]
+        public string ContactInformation { get; set; }
+
+        [StringLength(100, ErrorMessage = "Alternate Contact Information cannot exceed 100 characters.")]
+        public string AlternateContactInformation { get; set; }
+
+        [Required(ErrorMessage = "Facility ID is required.")]
+        public int FacilityId { get; set; }
+
+        [Required(ErrorMessage = "Password is required.")]
+        [StringLength(50, MinimumLength = 8, ErrorMessage = "Password must be between 8 and 50 characters.")]
+        public string Password { get; set; } // Will be hashed in service
+
+        public bool IsActive { get; set; } = true;
+
+        // Nested DTOs for initial assignments
+        public List<EmployeeDepartmentAssignmentItemDto> DepartmentAssignments { get; set; }
+        public List<int> RoleIds { get; set; } // List of Role IDs to assign
+    }
+
+    /// <summary>
+    /// DTO for updating an existing employee.
+    /// </summary>
+    public class EmployeeUpdateDto
+    {
+        [Required(ErrorMessage = "Employee ID is required.")]
+        [StringLength(50, ErrorMessage = "Employee ID cannot exceed 50 characters.")]
+        public string EmployeeId { get; set; }
+
+        [Required(ErrorMessage = "Employee Name is required.")]
+        [StringLength(100, ErrorMessage = "Employee Name cannot exceed 100 characters.")]
+        public string Name { get; set; }
+
+        [Required(ErrorMessage = "Designation is required.")]
+        [StringLength(100, ErrorMessage = "Designation cannot exceed 100 characters.")]
+        public string Designation { get; set; }
+
+        [Required(ErrorMessage = "Contact Information is required.")]
+        [StringLength(100, ErrorMessage = "Contact Information cannot exceed 100 characters.")]
+        public string ContactInformation { get; set; }
+
+        [StringLength(100, ErrorMessage = "Alternate Contact Information cannot exceed 100 characters.")]
+        public string AlternateContactInformation { get; set; }
+
+        [Required(ErrorMessage = "Facility ID is required.")]
+        public int FacilityId { get; set; }
+
+        [StringLength(50, MinimumLength = 8, ErrorMessage = "Password must be between 8 and 50 characters.")]
+        public string Password { get; set; } // Optional for update, only hash if provided
+
+        public bool IsActive { get; set; }
+
+        // Nested DTOs for updating assignments (will overwrite existing ones)
+        public List<EmployeeDepartmentAssignmentItemDto> DepartmentAssignments { get; set; }
+        public List<int> RoleIds { get; set; } // List of Role IDs to assign
+    }
+
+    /// <summary>
+    /// DTO for assigning an employee to a department.
+    /// </summary>
+    public class EmployeeDepartmentAssignmentItemDto
+    {
+        [Required(ErrorMessage = "Department ID is required.")]
+        public int DepartmentId { get; set; }
+        public bool IsHod { get; set; } = false; // Is this employee HOD for this department?
+    }
+
+    /// <summary>
+    /// DTO for updating an employee's department assignments.
+    /// </summary>
+    public class EmployeeDepartmentAssignmentDto
+    {
+        [Required(ErrorMessage = "Employee ID is required.")]
+        public int EmployeeId { get; set; } // System generated Employee ID
+        public List<EmployeeDepartmentAssignmentItemDto> DepartmentAssignments { get; set; } = new List<EmployeeDepartmentAssignmentItemDto>();
+    }
+
+    /// <summary>
+    /// DTO for updating an employee's role assignments.
+    /// </summary>
+    public class UserRoleAssignmentDto
+    {
+        [Required(ErrorMessage = "Employee ID is required.")]
+        public int EmployeeId { get; set; } // System generated Employee ID
+        public List<int> RoleIds { get; set; } = new List<int>(); // List of Role IDs to assign
+    }
 }

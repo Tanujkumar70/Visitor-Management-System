@@ -33,7 +33,7 @@ namespace VmsApi.Controllers
             }
 
             // --- UPDATED: Use GetEmployeeByEmployeeIdAsync ---
-            var employee = await _repo.GetEmployeeByEmpIdAsync(request.EmployeeId);
+            var employee = await _repo.GetEmployeeHashDetailsByEmpIdAsync(request.EmployeeId);
 
             if (employee == null || !employee.IsActive) // Check if employee exists and is active
             {
