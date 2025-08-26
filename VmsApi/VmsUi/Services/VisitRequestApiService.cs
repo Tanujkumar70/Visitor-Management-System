@@ -182,7 +182,7 @@ namespace VmsUi.Services
                 "application/json"
             );
 
-            return await PutAsync<string>("VisitRequests/approve/facility-admin", jsonContent);
+            return await PutAsync<string>("VisitRequests/approve/facilityadmin", jsonContent);
         }
 
         public async Task<string> RequestApproveSecurityDesk1(ApprovalActionDto data)
@@ -194,7 +194,7 @@ namespace VmsUi.Services
                 "application/json"
             );
 
-            return await PutAsync<string>("VisitRequests/approve/security-desk-1", jsonContent);
+            return await PutAsync<string>("VisitRequests/approve/securitydesk1", jsonContent);
         }
 
         public async Task<string> RequestApproveSecurityDesk2(ApprovalActionDto data)
@@ -206,7 +206,7 @@ namespace VmsUi.Services
                 "application/json"
             );
 
-            return await PutAsync<string>("VisitRequests/approve/security-desk-2", jsonContent);
+            return await PutAsync<string>("VisitRequests/approve/securitydesk2", jsonContent);
         }
 
         // ---------------- Reject ----------------
@@ -231,7 +231,7 @@ namespace VmsUi.Services
                 "application/json"
             );
 
-            return await PutAsync<string>("VisitRequests/reject/facility-admin", jsonContent);
+            return await PutAsync<string>("VisitRequests/reject/facilityadmin", jsonContent);
         }
 
         public async Task<string> RequestRejectSecurityDesk1(ApprovalActionDto data)
@@ -243,7 +243,7 @@ namespace VmsUi.Services
                 "application/json"
             );
 
-            return await PutAsync<string>("VisitRequests/reject/security-desk-1", jsonContent);
+            return await PutAsync<string>("VisitRequests/reject/securitydesk1", jsonContent);
         }
 
         public async Task<string> RequestRejectSecurityDesk2(ApprovalActionDto data)
@@ -255,7 +255,7 @@ namespace VmsUi.Services
                 "application/json"
             );
 
-            return await PutAsync<string>("VisitRequests/reject/security-desk-2", jsonContent);
+            return await PutAsync<string>("VisitRequests/reject/securitydesk2", jsonContent);
         }
 
         // ---------------- Clarify ----------------

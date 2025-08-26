@@ -6,10 +6,13 @@ using System.Threading.Tasks;
 using Vms.Helper;
 using Vms.Models.DTO;
 using VmsUi.Services;
+using VmsUi.Filters;
 
 namespace VmsUi.Controllers
 {
+    
     [Authorize] // ensures only logged-in users can access
+    [NoCache]
     public class DashboardController : Controller
     {
         private readonly VisitRequestApiService _visitRequestApiService;
@@ -42,7 +45,7 @@ namespace VmsUi.Controllers
         }
 
         // Inbox page - restricted to certain roles
-        [Authorize(Roles = "HOD,Facility Admin,Seq Desk 1,Seq Desk 2")]
+        [Authorize(Roles = "HOD,Facility Admin,Security Desk 1,Security Desk 2")]
         public async Task<IActionResult> Inbox()
         {
             var role = User.FindFirstValue(ClaimTypes.Role);
@@ -58,11 +61,11 @@ namespace VmsUi.Controllers
                     inboxRequests = await _visitRequestApiService.GetFacilityAdminInboxRequestsAsync();
                     break;
 
-                case "Seq Desk 1":
+                case "Security Desk 1":
                     inboxRequests = await _visitRequestApiService.GetSecurityDesk1InboxRequestsAsync();
                     break;
 
-                case "Seq Desk 2":
+                case "Security Desk 2":
                     inboxRequests = await _visitRequestApiService.GetSecurityDesk2InboxRequestsAsync();
                     break;
 

@@ -1173,7 +1173,7 @@ namespace VmsApi.Services
                 throw new UnauthorizedAccessException("Employee is not a valid Security Desk 1.");
             }
             // Security Desk 1 needs requests for their facility, or all if no facility constraint
-            var requests = await _visitRequestRepository.GetVisitRequestsByStatusAsync("Pending Security Desk 1 Action"); // Assuming Security Desk 1 handles all requests regardless of facility for now, or add facility filter if needed
+            var requests = await _visitRequestRepository.GetVisitRequestsByStatusAsync("Pending Security Desk 1 Approval"); // Assuming Security Desk 1 handles all requests regardless of facility for now, or add facility filter if needed
             return MapToVisitRequestSummaryDto(requests);
         }
 

@@ -45,7 +45,7 @@
                 var allRoles = User.FindAll(ClaimTypes.Role).Select(r => r.Value); // gets all roles
             }
 
-            @if (User.IsInRole("HOD") || User.IsInRole("Facility Admin") || User.IsInRole("Seq Desk 1") || User.IsInRole("Seq Desk 2"))
+            @if (User.IsInRole("HOD") || User.IsInRole("Facility Admin") || User.IsInRole("Security Desk 1") || User.IsInRole("Security Desk 2"))
             {
                 <li class="nav-item">
                     <a class="nav-link" href="@Url.Action("Inbox", "Dashboard")">

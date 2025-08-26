@@ -229,6 +229,7 @@ namespace VmsUi.Controllers
             }
         }
         [HttpPost]
+        [Authorize] // make sure only logged-in users can hit this
         public async Task<IActionResult> ProcessRequest(int id, string actionType, string comments)
         {
             try
@@ -239,32 +240,38 @@ namespace VmsUi.Controllers
                     Comments = comments
                 };
 
+                // get user role
+                var role = User.FindFirstValue(ClaimTypes.Role);
+
                 switch (actionType.ToLower())
                 {
                     case "approve":
-                        // HOD
-                        await _visitRequestApiService.RequestApproveHod(dto);
-                        // Facility Admin
-                        await _visitRequestApiService.RequestApproveFacilityAdmin(dto);
-                        // Security Desk 1
-                        await _visitRequestApiService.RequestApproveSecurityDesk1(dto);
-                        // Security Desk 2
-                        await _visitRequestApiService.RequestApproveSecurityDesk2(dto);
+                        if (role == "HOD")
+                            await _visitRequestApiService.RequestApproveHod(dto);
+                        else if (role == "Facility Admin")
+                            await _visitRequestApiService.RequestApproveFacilityAdmin(dto);
+                        else if (role == "Security Desk 1")
+                            await _visitRequestApiService.RequestApproveSecurityDesk1(dto);
+                        else if (role == "Security Desk 2")
+                            await _visitRequestApiService.RequestApproveSecurityDesk2(dto);
+                        else
+                            _toastNotification.AddErrorToastMessage("Role not authorized to approve.");
                         break;
 
                     case "reject":
-                        // HOD
-                        await _visitRequestApiService.RequestRejectHod(dto);
-                        // Facility Admin
-                        await _visitRequestApiService.RequestRejectFacilityAdmin(dto);
-                        // Security Desk 1
-                        await _visitRequestApiService.RequestRejectSecurityDesk1(dto);
-                        // Security Desk 2
-                        await _visitRequestApiService.RequestRejectSecurityDesk2(dto);
+                        if (role == "HOD")
+                            await _visitRequestApiService.RequestRejectHod(dto);
+                        else if (role == "Facility Admin")
+                            await _visitRequestApiService.RequestRejectFacilityAdmin(dto);
+                        else if (role == "Security Desk 1")
+                            await _visitRequestApiService.RequestRejectSecurityDesk1(dto);
+                        else if (role == "Security Desk 2")
+                            await _visitRequestApiService.RequestRejectSecurityDesk2(dto);
+                        else
+                            _toastNotification.AddErrorToastMessage("Role not authorized to reject.");
                         break;
 
                     case "clarify":
-                        // Single method for all roles
                         string clarificationMessage = await _visitRequestApiService.RequestClarify(dto);
                         _toastNotification.AddInfoToastMessage(clarificationMessage);
                         break;

@@ -10,9 +10,11 @@ using System.Threading.Tasks;
 using Vms.Helper;
 using Vms.Models.DTO;
 using VmsUi.Services;
+using VmsUi.Filters;
 
 namespace VmsUi.Controllers
 {
+    [NoCache]
     public class AccountController : Controller
     {
         private readonly VisitRequestApiService _visitRequestApiService;
@@ -23,10 +25,17 @@ namespace VmsUi.Controllers
         }
 
         // ✅ Login page - allow anonymous access
+        // ✅ Login page - allow anonymous access
         [HttpGet]
         [AllowAnonymous]
         public IActionResult Index(string returnUrl = null)
         {
+            // 🔒 If user is already logged in, don't show login page again
+            if (User.Identity != null && User.Identity.IsAuthenticated)
+            {
+                return RedirectToAction("Index", "Dashboard");
+            }
+
             ViewData["returnUrl"] = returnUrl;
             return View();
         }
