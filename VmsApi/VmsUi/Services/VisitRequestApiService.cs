@@ -21,7 +21,7 @@ namespace VmsUi.Services
         public VisitRequestApiService(HttpClient httpClient, IConfiguration configuration, IHttpContextAccessor httpContextAccessor)
         {
             _httpClient = httpClient;
-            _apiBaseUrl = configuration.GetValue<string>("ApiSettings:BaseUrl");
+            _apiBaseUrl = configuration.GetValue<string>("ApiSettings:BaseUrl")?.TrimEnd('/');
             _httpClient.Timeout = TimeSpan.FromSeconds(300);
             _httpContextAccessor = httpContextAccessor;
         }
@@ -32,6 +32,16 @@ namespace VmsUi.Services
             var jsonContent = await response.Content.ReadAsStringAsync();
             return JsonSerializer.Deserialize<T>(jsonContent, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
         }
+
+        public async Task<T> PutAsync<T>(string endpoint, HttpContent content)
+        {
+            var response = await _httpClient.PutAsync($"{_apiBaseUrl.TrimEnd('/')}/{endpoint.TrimStart('/')}", content);
+            await EnsureSuccessStatusCode(response);
+            var jsonContent = await response.Content.ReadAsStringAsync();
+            return JsonSerializer.Deserialize<T>(jsonContent, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        }
+
+
 
         public async Task<T> GetAsync<T>(string endpoint)
         {            
@@ -111,6 +121,177 @@ namespace VmsUi.Services
             AddAuthorizationHeader();
             return await GetAsync<List<VisitRequestDetailsDto>>("VisitRequests/MyRequests");
         }
+
+
+        /// <summary>
+        /// Fetches full visit request details by ID (DTO version)
+        /// </summary>
+        public async Task<VisitRequestDetailsDto> GetVisitRequestDetailsAsync(int requestId)
+        {
+            AddAuthorizationHeader();
+            return await GetAsync<VisitRequestDetailsDto>($"VisitRequests/{requestId}");
+        }
+
+        public async Task<List<VisitRequestSummaryDto>> GetHodInboxRequestsAsync()
+        {
+            AddAuthorizationHeader();
+            return await GetAsync<List<VisitRequestSummaryDto>>("VisitRequests/dashboard/hod/pending");
+        }
+
+        // ✅ Facility Admin Inbox
+        public async Task<List<VisitRequestSummaryDto>> GetFacilityAdminInboxRequestsAsync()
+        {
+            AddAuthorizationHeader();
+            return await GetAsync<List<VisitRequestSummaryDto>>("VisitRequests/dashboard/facilityadmin/pending");
+        }
+
+        // ✅ Security Desk 1 Inbox
+        public async Task<List<VisitRequestSummaryDto>> GetSecurityDesk1InboxRequestsAsync()
+        {
+            AddAuthorizationHeader();
+            return await GetAsync<List<VisitRequestSummaryDto>>("VisitRequests/dashboard/securitydesk1/pending");
+        }
+
+        // ✅ Security Desk 2 Inbox
+        public async Task<List<VisitRequestSummaryDto>> GetSecurityDesk2InboxRequestsAsync()
+        {
+            AddAuthorizationHeader();
+            return await GetAsync<List<VisitRequestSummaryDto>>("VisitRequests/dashboard/securitydesk2/pending");
+        }
+
+        
+        // ---------------- Approve ----------------
+        public async Task<string> RequestApproveHod(ApprovalActionDto data)
+        {
+            AddAuthorizationHeader();
+            var jsonContent = new StringContent(
+                JsonSerializer.Serialize(data, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }),
+                Encoding.UTF8,
+                "application/json"
+            );
+
+            return await PutAsync<string>("VisitRequests/approve/hod", jsonContent);
+        }
+
+        public async Task<string> RequestApproveFacilityAdmin(ApprovalActionDto data)
+        {
+            AddAuthorizationHeader();
+            var jsonContent = new StringContent(
+                JsonSerializer.Serialize(data, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }),
+                Encoding.UTF8,
+                "application/json"
+            );
+
+            return await PutAsync<string>("VisitRequests/approve/facility-admin", jsonContent);
+        }
+
+        public async Task<string> RequestApproveSecurityDesk1(ApprovalActionDto data)
+        {
+            AddAuthorizationHeader();
+            var jsonContent = new StringContent(
+                JsonSerializer.Serialize(data, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }),
+                Encoding.UTF8,
+                "application/json"
+            );
+
+            return await PutAsync<string>("VisitRequests/approve/security-desk-1", jsonContent);
+        }
+
+        public async Task<string> RequestApproveSecurityDesk2(ApprovalActionDto data)
+        {
+            AddAuthorizationHeader();
+            var jsonContent = new StringContent(
+                JsonSerializer.Serialize(data, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }),
+                Encoding.UTF8,
+                "application/json"
+            );
+
+            return await PutAsync<string>("VisitRequests/approve/security-desk-2", jsonContent);
+        }
+
+        // ---------------- Reject ----------------
+        public async Task<string> RequestRejectHod(ApprovalActionDto data)
+        {
+            AddAuthorizationHeader();
+            var jsonContent = new StringContent(
+                JsonSerializer.Serialize(data, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }),
+                Encoding.UTF8,
+                "application/json"
+            );
+
+            return await PutAsync<string>("VisitRequests/reject/hod", jsonContent);
+        }
+
+        public async Task<string> RequestRejectFacilityAdmin(ApprovalActionDto data)
+        {
+            AddAuthorizationHeader();
+            var jsonContent = new StringContent(
+                JsonSerializer.Serialize(data, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }),
+                Encoding.UTF8,
+                "application/json"
+            );
+
+            return await PutAsync<string>("VisitRequests/reject/facility-admin", jsonContent);
+        }
+
+        public async Task<string> RequestRejectSecurityDesk1(ApprovalActionDto data)
+        {
+            AddAuthorizationHeader();
+            var jsonContent = new StringContent(
+                JsonSerializer.Serialize(data, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }),
+                Encoding.UTF8,
+                "application/json"
+            );
+
+            return await PutAsync<string>("VisitRequests/reject/security-desk-1", jsonContent);
+        }
+
+        public async Task<string> RequestRejectSecurityDesk2(ApprovalActionDto data)
+        {
+            AddAuthorizationHeader();
+            var jsonContent = new StringContent(
+                JsonSerializer.Serialize(data, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }),
+                Encoding.UTF8,
+                "application/json"
+            );
+
+            return await PutAsync<string>("VisitRequests/reject/security-desk-2", jsonContent);
+        }
+
+        // ---------------- Clarify ----------------
+        public async Task<string> RequestClarify(ApprovalActionDto data)
+        {
+            AddAuthorizationHeader();
+
+            var jsonContent = new StringContent(
+                JsonSerializer.Serialize(data, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }),
+                Encoding.UTF8,
+                "application/json"
+            );
+
+            // Build absolute URL using _apiBaseUrl
+            var url = $"{_apiBaseUrl}/VisitRequests/returnforclarification";
+
+            var response = await _httpClient.PutAsync(url, jsonContent);
+
+            response.EnsureSuccessStatusCode();
+
+            var jsonDoc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            return jsonDoc.RootElement.GetProperty("message").GetString();
+        }
+
+        //public async Task PutAsync<T>(string endpoint, T data)
+        //{
+        //    AddAuthorizationHeader();
+        //    var jsonContent = new StringContent(
+        //        JsonSerializer.Serialize(loginRequestDto, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }),
+        //        Encoding.UTF8,
+        //        "application/json"
+        //    );
+
+        //    return await PutAsync<LoginResponse>("Auth/login", jsonContent);
+
+        //}
 
     }
 }

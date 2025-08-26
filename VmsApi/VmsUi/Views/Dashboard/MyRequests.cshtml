@@ -5,11 +5,11 @@
 <table class="table table-bordered table-striped">
     <thead>
         <tr>
-            <th>Request ID</th>
-            <th>Purpose</th>
+            
+            <th>Facility</th>
+            <th>Place Of Visit</th>
             <th>Date of Visit</th>
             <th>Status</th>
-            <th>Facility</th>
         </tr>
     </thead>
     <tbody>
@@ -18,19 +18,129 @@
             foreach (var request in Model)
             {
                 <tr>
-                    <td>@request.RequestId</td>
+                   
+                    <td>@request.TargetFacility?.FacilityName</td>
                     <td>@request.PurposeOfVisit</td>
                     <td>@request.DateOfVisit.ToString("dd/MM/yyyy")</td>
                     <td>@request.CurrentStatus</td>
-                    <td>@request.TargetFacility?.FacilityName</td>
+                    <td>
+                        <a href="@Url.Action("ViewRequestDetails", "VisitRequest", new { id = request.RequestId, source = "myrequest" })"
+                           class="btn btn-primary btn-sm">
+                            View Details
+                        </a>
+
+                    </td>
+
+
+
+
+
                 </tr>
             }
         }
         else
         {
             <tr>
-                <td colspan="7" class="text-center">No requests found.</td>
+                <td colspan="6" class="text-center">No requests found.</td>
             </tr>
         }
+
+
     </tbody>
 </table>
+
+<div class="modal fade" id="visitDetailsModal" tabindex="-1" role="dialog" aria-labelledby="visitDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="visitDetailsModalLabel">Visit Request Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="visitDetailsContent">
+                <div class="text-center">
+                    <span class="spinner-border spinner-border-sm"></span> Loading...
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Use event delegation in case rows are dynamically rendered
+            $(document).on('click', '.view-details-btn', function () {
+                var requestId = $(this).data('id');
+
+                $('#visitDetailsContent').html('<div class="text-center"><span class="spinner-border spinner-border-sm"></span> Loading...</div>');
+                $('#visitDetailsModal').modal('show');
+
+                $.ajax({
+                    url: '/visitrequests/' + requestId, // must match your API route
+                    type: 'GET',
+                    success: function (data) {
+                        // Convert PascalCase to camelCase if needed
+                        const visitors = data.Visitors || [];
+
+                        let visitorsHtml = '';
+                        if (visitors.length > 0) {
+                            visitorsHtml = `<table class="table table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Contact</th>
+                                        <th>Gender</th>
+                                        <th>Address</th>
+                                        <th>Nationality</th>
+                                        <th>ID Type</th>
+                                        <th>ID Number</th>
+                                        <th>ID Proof</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${visitors.map(v => `
+                                    <tr>
+                                        <td>${v.Name}</td>
+                                        <td>${v.ContactNumber}</td>
+                                        <td>${v.Gender}</td>
+                                        <td>${v.Address}</td>
+                                        <td>${v.Nationality}</td>
+                                        <td>${v.IDCardType}</td>
+                                        <td>${v.IDNumber}</td>
+                                        <td>${v.IDPhotoPDF ? `<a href="${v.IDPhotoPDF}" target="_blank">View</a>` : 'Not uploaded'}</td>
+                                    </tr>`).join('')}
+                                </tbody>
+                            </table>`;
+                        } else {
+                            visitorsHtml = '<p>No visitors found.</p>';
+                        }
+
+                        let html = `
+                            <p><strong>Request ID:</strong> ${data.RequestId}</p>
+                            <p><strong>Facility:</strong> ${data.TargetFacility?.FacilityName}</p>
+                            <p><strong>Place of Visit:</strong> ${data.PlaceOfVisit}</p>
+                            <p><strong>Purpose:</strong> ${data.PurposeOfVisit}</p>
+                            <p><strong>Date of Visit:</strong> ${new Date(data.DateOfVisit).toLocaleDateString()}</p>
+                            <p><strong>Status:</strong> ${data.CurrentStatus}</p>
+                            <h5>Visitors:</h5>
+                            ${visitorsHtml}
+                        `;
+
+                        $('#visitDetailsContent').html(html);
+                    },
+                    error: function (xhr) {
+                        console.error(xhr); // helps debug why it failed
+                        $('#visitDetailsContent').html('<p class="text-danger">Failed to fetch details.</p>');
+                    }
+                });
+            });
+        });
+    </script>
+}
+}
