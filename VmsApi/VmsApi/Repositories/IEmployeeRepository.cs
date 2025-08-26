@@ -30,7 +30,7 @@ namespace VmsApi.Repositories
         Task CreateEmployeeAsync(Employee employee);
 
         // Updates a core employee record and their department assignments.
-        Task UpdateEmployeeAsync(Employee employee);
+        Task UpdateEmployeeAsync(Employee employee, IDbTransaction transaction = null);
 
         // Deletes an employee and all their associated records.
         Task DeleteEmployeeAsync(int systemGeneratedEmployeeId);
@@ -574,50 +574,31 @@ namespace VmsApi.Repositories
                 using (var transaction = connection.BeginTransaction())
                 {
                     try
-                    {
-                        //var employeeId = await connection.QuerySingleAsync<int>(
-                        //    "SELECT seq_employee_id.NEXTVAL FROM DUAL", transaction: transaction);
-                        //employee.SystemGeneratedEmployeeId = employeeId;
+                    {                        
 
-                        //var insertEmployeeSql = @"
-                        //    INSERT INTO EMPLOYEE (
-                        //        SYSTEMGENERATEDEMPLOYEEID, EMPLOYEEID, NAME, DESIGNATION,
-                        //        CONTACTINFORMATION, ALTERNATECONTACTINFORMATION, FACILITYID,
-                        //        PASSWORDHASH, ISACTIVE
-                        //    ) VALUES (
-                        //        :SystemGeneratedEmployeeId, :EmployeeId, :Name, :Designation,
-                        //        :ContactInformation, :AlternateContactInformation, :FacilityId,
-                        //        :PasswordHash, :IsActive
-                        //    )";
-                        //await connection.ExecuteAsync(insertEmployeeSql, employee, transaction: transaction);
+                        var sql = @"
+                         INSERT INTO EMPLOYEE (
+                                                SYSTEMGENERATEDEMPLOYEEID, EMPLOYEEID, NAME, DESIGNATION,
+                                                CONTACTINFORMATION, ALTERNATECONTACTINFORMATION, FACILITYID,
+                                                PASSWORDHASH, ISACTIVE
+                                            ) VALUES (
+                                                seq_employee_id.NEXTVAL, :EmployeeId, :Name, :Designation,
+                                                :ContactInformation, :AlternateContactInformation, :FacilityId,
+                                                :PasswordHash, :IsActive
+                                            )
+                         RETURNING SYSTEMGENERATEDEMPLOYEEID INTO :newId";
 
-                        //var insertDeptSql = @"
-                        //    INSERT INTO EMPLOYEEDEPARTMENT (EMPLOYEEID, DEPARTMENTID, ISHOD)
-                        //    VALUES (:EmployeeId, :DepartmentId, :IsHod)";
-                        //if (employee.EmployeeDepartments != null)
-                        //{
-                        //    foreach (var dept in employee.EmployeeDepartments)
-                        //    {
-                        //        dept.EmployeeId = employeeId;
-                        //        await connection.ExecuteAsync(insertDeptSql, dept, transaction: transaction);
-                        //    }
-                        //}
+                        // Create a DynamicParameters object to handle the output parameter
+                        var parameters = new DynamicParameters(employee);
+                        parameters.Add(":newId", dbType: DbType.Int32, direction: ParameterDirection.Output);
+                        parameters.Add(":IsActive", employee.IsActive ? 1 : 0, dbType: DbType.Int32);
 
-                        var employeeId = await connection.QuerySingleAsync<int>(
-                    "SELECT seq_employee_id.NEXTVAL FROM DUAL", transaction: transaction);
-                        employee.SystemGeneratedEmployeeId = employeeId;
+                        // Use ExecuteAsync with the output parameter
+                        await connection.ExecuteAsync(sql, parameters, transaction: transaction);
 
-                        var insertEmployeeSql = @"
-                    INSERT INTO EMPLOYEE (
-                        SYSTEMGENERATEDEMPLOYEEID, EMPLOYEEID, NAME, DESIGNATION,
-                        CONTACTINFORMATION, ALTERNATECONTACTINFORMATION, FACILITYID,
-                        PASSWORDHASH, ISACTIVE
-                    ) VALUES (
-                        :SystemGeneratedEmployeeId, :EmployeeId, :Name, :Designation,
-                        :ContactInformation, :AlternateContactInformation, :FacilityId,
-                        :PasswordHash, :IsActive
-                    )";
-                        await connection.ExecuteAsync(insertEmployeeSql, employee, transaction: transaction);
+                        // The new ID is retrieved from the output parameter
+                        var employeeId = parameters.Get<int>(":newId");
+                        employee.SystemGeneratedEmployeeId = employeeId;                    
 
                         // Insert EmployeeDepartment records
                         if (employee.EmployeeDepartments != null)
@@ -659,49 +640,51 @@ namespace VmsApi.Repositories
             }                     
         }
 
+        public async Task<int> CreateDepartmentAsync(Department department, IDbTransaction transaction = null)
+        {
+            IDbConnection connection = transaction?.Connection ?? CreateConnection();
+            bool wasConnectionOpenedHere = false;
+            if (transaction == null && connection.State != ConnectionState.Open)
+            {
+                connection.Open();
+                wasConnectionOpenedHere = true;
+            }
+
+            try
+            {
+                var departmentId = await connection.QuerySingleAsync<int>(
+                    "SELECT seq_department_id.NEXTVAL FROM DUAL", transaction: transaction);
+                department.DepartmentId = departmentId;
+
+                var sql = @"
+                    INSERT INTO DEPARTMENT (DEPARTMENTID, DEPARTMENTNAME, HODEMPLOYEEID)
+                    VALUES (:DepartmentId, :DepartmentName, :HodEmployeeId)";
+
+                await connection.ExecuteAsync(sql, department, transaction: transaction);
+                return departmentId;
+            }
+            finally
+            {
+                if (wasConnectionOpenedHere) connection.Close();
+            }
+        }
         /// <summary>
         /// Updates the core fields of an existing employee and their department assignments.
         /// It uses a "delete and insert" approach for the relationships contained in the navigation property.
         /// </summary>
-        public async Task UpdateEmployeeAsync(Employee employee)
+        public async Task UpdateEmployeeAsync(Employee employee, IDbTransaction transaction = null)
         {
-            using (var connection = CreateConnection())
+            IDbConnection connection = transaction?.Connection ?? CreateConnection();
+            bool wasConnectionOpenedHere = false;
+            if (transaction == null && connection.State != ConnectionState.Open)
             {
                 connection.Open();
-                using (var transaction = connection.BeginTransaction())
-                {
-                    try
-                    {
-                        //var updateEmployeeSql = @"
-                        //    UPDATE EMPLOYEE
-                        //    SET
-                        //        EMPLOYEEID = :EmployeeId,
-                        //        NAME = :Name,
-                        //        DESIGNATION = :Designation,
-                        //        CONTACTINFORMATION = :ContactInformation,
-                        //        ALTERNATECONTACTINFORMATION = :AlternateContactInformation,
-                        //        FACILITYID = :FacilityId,
-                        //        PASSWORDHASH = :PasswordHash,
-                        //        ISACTIVE = :IsActive
-                        //    WHERE
-                        //        SYSTEMGENERATEDEMPLOYEEID = :SystemGeneratedEmployeeId";
-                        //await connection.ExecuteAsync(updateEmployeeSql, employee, transaction: transaction);
+                wasConnectionOpenedHere = true;
+            }
 
-                        //var deleteDeptsSql = "DELETE FROM EMPLOYEEDEPARTMENT WHERE EMPLOYEEID = :SystemGeneratedEmployeeId";
-                        //await connection.ExecuteAsync(deleteDeptsSql, new { SystemGeneratedEmployeeId = employee.SystemGeneratedEmployeeId }, transaction: transaction);
-
-                        //var insertDeptSql = @"
-                        //    INSERT INTO EMPLOYEEDEPARTMENT (EMPLOYEEID, DEPARTMENTID, ISHOD)
-                        //    VALUES (:EmployeeId, :DepartmentId, :IsHod)";
-                        //if (employee.EmployeeDepartments != null)
-                        //{
-                        //    foreach (var dept in employee.EmployeeDepartments)
-                        //    {
-                        //        dept.EmployeeId = employee.SystemGeneratedEmployeeId;
-                        //        await connection.ExecuteAsync(insertDeptSql, dept, transaction: transaction);
-                        //    }
-                        //}
-                        var updateEmployeeSql = @"
+            try
+            {
+                var updateEmployeeSql = @"
                     UPDATE EMPLOYEE
                     SET
                         EMPLOYEEID = :EmployeeId,
@@ -714,41 +697,42 @@ namespace VmsApi.Repositories
                         ISACTIVE = :IsActive
                     WHERE
                         SYSTEMGENERATEDEMPLOYEEID = :SystemGeneratedEmployeeId";
-                        await connection.ExecuteAsync(updateEmployeeSql, employee, transaction: transaction);
 
-                        // Update EmployeeDepartment records (delete all then re-insert)
-                        var deleteDeptsSql = "DELETE FROM EMPLOYEEDEPARTMENT WHERE EMPLOYEEID = :SystemGeneratedEmployeeId";
-                        await connection.ExecuteAsync(deleteDeptsSql, new { SystemGeneratedEmployeeId = employee.SystemGeneratedEmployeeId }, transaction: transaction);
-                        if (employee.EmployeeDepartments != null)
-                        {
-                            foreach (var dept in employee.EmployeeDepartments)
-                            {
-                                dept.EmployeeId = employee.SystemGeneratedEmployeeId;
-                                await AddEmployeeDepartmentAsync(dept, transaction);
-                            }
-                        }
 
-                        // Update UserRole records (delete all then re-insert)
-                        var deleteRolesSql = "DELETE FROM USERROLE WHERE EMPLOYEEID = :SystemGeneratedEmployeeId";
-                        await connection.ExecuteAsync(deleteRolesSql, new { SystemGeneratedEmployeeId = employee.SystemGeneratedEmployeeId }, transaction: transaction);
-                        if (employee.UserRoles != null)
-                        {
-                            foreach (var userRole in employee.UserRoles)
-                            {
-                                userRole.EmployeeId = employee.SystemGeneratedEmployeeId;
-                                await AddUserRoleAsync(userRole, transaction);
-                            }
-                        }
+                var parameters = new DynamicParameters(employee);               
+                parameters.Add(":IsActive", employee.IsActive ? 1 : 0, dbType: DbType.Int32);
 
-                        transaction.Commit();
-                    }
-                    catch
+                await connection.ExecuteAsync(updateEmployeeSql, parameters, transaction: transaction);
+
+                // Update EmployeeDepartment records (delete all then re-insert)
+                var deleteDeptsSql = "DELETE FROM EMPLOYEEDEPARTMENT WHERE EMPLOYEEID = :SystemGeneratedEmployeeId";
+                await connection.ExecuteAsync(deleteDeptsSql, new { SystemGeneratedEmployeeId = employee.SystemGeneratedEmployeeId }, transaction: transaction);
+                if (employee.EmployeeDepartments != null)
+                {
+                    foreach (var dept in employee.EmployeeDepartments)
                     {
-                        transaction.Rollback();
-                        throw;
+                        dept.EmployeeId = employee.SystemGeneratedEmployeeId;
+                        await AddEmployeeDepartmentAsync(dept, transaction);
                     }
                 }
+
+                // Update UserRole records (delete all then re-insert)
+                var deleteRolesSql = "DELETE FROM USERROLE WHERE EMPLOYEEID = :SystemGeneratedEmployeeId";
+                await connection.ExecuteAsync(deleteRolesSql, new { SystemGeneratedEmployeeId = employee.SystemGeneratedEmployeeId }, transaction: transaction);
+                if (employee.UserRoles != null)
+                {
+                    foreach (var userRole in employee.UserRoles)
+                    {
+                        userRole.EmployeeId = employee.SystemGeneratedEmployeeId;
+                        await AddUserRoleAsync(userRole, transaction);
+                    }
+                }
+
             }
+            finally
+            {
+                if (wasConnectionOpenedHere) connection.Close();
+            }            
         }
 
         /// <summary>
@@ -975,7 +959,10 @@ namespace VmsApi.Repositories
                 INSERT INTO EMPLOYEEDEPARTMENT (EMPLOYEEID, DEPARTMENTID, ISHOD)
                 VALUES (:EmployeeId, :DepartmentId, :IsHod)";
 
-            await transaction.Connection.ExecuteAsync(sql, employeeDepartment, transaction: transaction);            
+            var parameters = new DynamicParameters(employeeDepartment);         
+            parameters.Add(":IsHod", employeeDepartment.IsHod ? 1 : 0, dbType: DbType.Int32);
+
+            await transaction.Connection.ExecuteAsync(sql, parameters, transaction: transaction);            
         }
 
         /// <summary>

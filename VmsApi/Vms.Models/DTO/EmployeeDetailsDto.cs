@@ -24,7 +24,7 @@ namespace Vms.Models.DTO
     public class EmployeeCreateDto
     {
         [Required(ErrorMessage = "Employee ID is required.")]
-        [StringLength(50, ErrorMessage = "Employee ID cannot exceed 50 characters.")]
+        [StringLength(10, ErrorMessage = "Employee ID cannot exceed 10 characters.")]
         public string EmployeeId { get; set; } // User-defined employee ID (e.g., HR-assigned)
 
         [Required(ErrorMessage = "Employee Name is required.")]
@@ -45,11 +45,11 @@ namespace Vms.Models.DTO
         [Required(ErrorMessage = "Facility ID is required.")]
         public int FacilityId { get; set; }
 
-        [Required(ErrorMessage = "Password is required.")]
-        [StringLength(50, MinimumLength = 8, ErrorMessage = "Password must be between 8 and 50 characters.")]
-        public string Password { get; set; } // Will be hashed in service
+        //[Required(ErrorMessage = "Password is required.")]
+        //[StringLength(50, MinimumLength = 8, ErrorMessage = "Password must be between 8 and 50 characters.")]
+        public string Password { get { return "hash_" + Name; } }  // Will be hashed in service
 
-        public bool IsActive { get; set; } = true;
+        public bool IsActive { get { return true; } }
 
         // Nested DTOs for initial assignments
         public List<EmployeeDepartmentAssignmentItemDto> DepartmentAssignments { get; set; }
@@ -62,7 +62,7 @@ namespace Vms.Models.DTO
     public class EmployeeUpdateDto
     {
         [Required(ErrorMessage = "Employee ID is required.")]
-        [StringLength(50, ErrorMessage = "Employee ID cannot exceed 50 characters.")]
+        [StringLength(10, ErrorMessage = "Employee ID cannot exceed 10 characters.")]
         public string EmployeeId { get; set; }
 
         [Required(ErrorMessage = "Employee Name is required.")]

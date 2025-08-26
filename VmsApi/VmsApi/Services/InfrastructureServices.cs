@@ -429,6 +429,12 @@ namespace VmsApi.Services
                 throw new ApplicationException($"Facility with ID {employeeDto.FacilityId} not found.");
             }
 
+            var employee = await _employeeRepository.GetEmployeeByEmpIdAsync(employeeDto.EmployeeId);
+            if (employee != null)
+            {
+                throw new ApplicationException($"Employee exist with ID {employeeDto.EmployeeId}.");
+            }
+
             // Hash the password
             //string passwordHash = BCrypt.Net.BCrypt.HashPassword(employeeDto.Password);
             string passwordHash = employeeDto.Password;
@@ -452,13 +458,8 @@ namespace VmsApi.Services
                 UserRoles = employeeDto.RoleIds?.Select(roleId => new UserRole { RoleId = roleId }).ToList() ?? new List<UserRole>()
             };
 
-            var newSystemGeneratedEmployeeId = await WithTransactionAsync(async (conn, trans) =>
-            {
-                await _employeeRepository.CreateEmployeeAsync(newEmployee);
-                return newEmployee.SystemGeneratedEmployeeId; // Repository sets this after sequence call
-            });
-
-            var createdEmployee = await _employeeRepository.GetEmployeeByIdAsync(newSystemGeneratedEmployeeId);
+            await _employeeRepository.CreateEmployeeAsync(newEmployee);            
+            var createdEmployee = await _employeeRepository.GetEmployeeByIdAsync(newEmployee.SystemGeneratedEmployeeId);
             return MapEmployeeToDto(createdEmployee);
         }
 
@@ -505,7 +506,7 @@ namespace VmsApi.Services
 
             await WithTransactionAsync(async (conn, trans) =>
             {
-                await _employeeRepository.UpdateEmployeeAsync(existingEmployee);
+                await _employeeRepository.UpdateEmployeeAsync(existingEmployee, trans);
 
                 // Ensure HOD status in Department table is also updated if an employee's HOD status for a department changes.
                 // This logic is complex and needs careful consideration for edge cases (e.g., removing a department assignment for an HOD).

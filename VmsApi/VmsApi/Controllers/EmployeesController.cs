@@ -103,8 +103,8 @@ namespace VmsApi.Controllers
         /// Requires 'CanViewEmployees' permission.
         /// </summary>
         /// <returns>A list of EmployeeDetailsDto objects.</returns>
-        [HttpGet("Employees")]
-        //[Authorize(Policy = "CanViewEmployees")]
+        [HttpGet("Employees")]        
+        [Authorize(Policy = "CanManageAllEmployees")]       
         [ProducesResponseType(typeof(IEnumerable<EmployeeDetailsDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -167,7 +167,8 @@ namespace VmsApi.Controllers
         /// <param name="employeeDto">The data for the new employee.</param>
         /// <returns>The newly created EmployeeDetailsDto.</returns>
         [HttpPost]
-        [Authorize(Policy = "CanManageEmployees")]
+        [Authorize(Policy = "RequireFacilityAppAdminRole")]
+        [Authorize(Policy = "CanManageFacilityData")]
         [ProducesResponseType(typeof(EmployeeDetailsDto), StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
@@ -195,7 +196,7 @@ namespace VmsApi.Controllers
             catch (Exception ex)
             {
                 return StatusCode(StatusCodes.Status500InternalServerError, new { message = "An error occurred while creating the employee.", details = ex.Message });
-            }
+            }            
         }
 
         /// <summary>
@@ -206,8 +207,9 @@ namespace VmsApi.Controllers
         /// <param name="employeeDto">The updated data for the employee.</param>
         /// <returns>A 204 No Content response if successful.</returns>
         [HttpPut("{id}")]
-        [Authorize(Policy = "CanManageEmployees")]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [Authorize(Policy = "RequireFacilityAppAdminRole")]
+        [Authorize(Policy = "CanManageFacilityData")]
+        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
@@ -222,7 +224,8 @@ namespace VmsApi.Controllers
             try
             {
                 await _employeeManagementService.UpdateEmployeeAsync(id, employeeDto);
-                return NoContent();
+                return Ok(new { message = "Employee details updated." });
+                //return NoContent();
             }
             catch (ApplicationException ex)
             {
@@ -245,8 +248,9 @@ namespace VmsApi.Controllers
         /// <param name="id">The system-generated ID of the employee to delete.</param>
         /// <returns>A 204 No Content response if successful.</returns>
         [HttpDelete("{id}")]
-        [Authorize(Policy = "CanManageEmployees")]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [Authorize(Policy = "RequireFacilityAppAdminRole")]
+        [Authorize(Policy = "CanManageFacilityData")]
+        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -255,7 +259,7 @@ namespace VmsApi.Controllers
             try
             {
                 await _employeeManagementService.DeleteEmployeeAsync(id);
-                return NoContent();
+                return Ok(new { message = "Employee deleted." });
             }
             catch (ApplicationException ex)
             {
