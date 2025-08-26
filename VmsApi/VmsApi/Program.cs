@@ -48,6 +48,40 @@ builder.Services.AddScoped<IVehicleDetailsRepository, VehicleDetailsRepository>(
 builder.Services.AddScoped<IApprovalHistoryRepository, ApprovalHistoryRepository>(
     provider => new ApprovalHistoryRepository(connectionString));
 
+//builder.Services.AddScoped<IFacilityRepository, FacilityRepository>(prov=> new FacilityRepository(connectionString));
+builder.Services.AddScoped<IDepartmentRepository, DepartmentRepository>(prov => new DepartmentRepository(connectionString));
+builder.Services.AddScoped<IRoleRepository, RoleRepository>(prov => new RoleRepository(connectionString));
+builder.Services.AddScoped<IPermissionRepository, PermissionRepository>(prov => new PermissionRepository(connectionString));
+
+//services.AddTransient<IFacilityService, FacilityService>();
+//services.AddTransient<IDepartmentService, DepartmentService>();
+//services.AddTransient<IEmployeeManagementService, EmployeeManagementService>();
+//services.AddTransient<IRoleService, RoleService>();
+//services.AddTransient<IPermissionService, PermissionService>();
+
+builder.Services.AddScoped<IFacilityService, FacilityService>(
+    prov => new FacilityService(connectionString, prov.GetRequiredService<IFacilityRepository>()));
+
+builder.Services.AddScoped<IDepartmentService, DepartmentService>(
+    prov => new DepartmentService(connectionString, prov.GetRequiredService<IDepartmentRepository>(), 
+    prov.GetRequiredService<IEmployeeRepository>()));
+
+builder.Services.AddScoped<IRoleService, RoleService>(
+    prov => new RoleService(connectionString, prov.GetRequiredService<IRoleRepository>(),
+    prov.GetRequiredService<IPermissionRepository>()));
+
+builder.Services.AddScoped<IPermissionService, PermissionService>(
+    prov => new PermissionService(connectionString, prov.GetRequiredService<IPermissionRepository>(),
+    prov.GetRequiredService<IRoleRepository>()));
+
+builder.Services.AddScoped<IEmployeeManagementService, EmployeeManagementService>(
+    prov => new EmployeeManagementService(
+        connectionString, 
+        prov.GetRequiredService<IEmployeeRepository>(),
+        prov.GetRequiredService<IRoleRepository>(), 
+        prov.GetRequiredService<IDepartmentRepository>(),
+        prov.GetRequiredService<IFacilityRepository>()));
+
 // Now, register the service layer. The container will automatically inject
 // the concrete repositories we just configured into its constructor.
 builder.Services.AddScoped<VisitRequestService>(
@@ -59,6 +93,7 @@ builder.Services.AddScoped<VisitRequestService>(
         provider.GetRequiredService<IVehicleDetailsRepository>(),
         provider.GetRequiredService<IApprovalHistoryRepository>(),
         provider.GetRequiredService<IEmployeeRepository>()));
+
 // Add services to the container.
 
 builder.Services.AddScoped<IAuthorizationHandler, CanManageVisitRequestHandler>(
