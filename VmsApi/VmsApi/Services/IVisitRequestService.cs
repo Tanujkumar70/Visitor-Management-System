@@ -825,11 +825,15 @@ namespace VmsApi.Services
         public async Task<bool> ReturnVisitRequestForClarificationAsync(ApprovalActionDto actionDto, int approverEmployeeSystemGeneratedId)
         {
             var visitRequest = await _visitRequestRepository.GetVisitRequestByIdAsync(actionDto.RequestId);
-            if (visitRequest == null || (visitRequest.CurrentStatus != EnumVisitRequestStatus.Pending_HOD_Approval.GetDescription() &&
-                visitRequest.CurrentStatus != EnumVisitRequestStatus.Pending_Facility_Admin_Approval.GetDescription()))
+            if (visitRequest == null ||
+     (visitRequest.CurrentStatus != EnumVisitRequestStatus.Pending_HOD_Approval.GetDescription() &&
+      visitRequest.CurrentStatus != EnumVisitRequestStatus.Pending_Facility_Admin_Approval.GetDescription() &&
+      visitRequest.CurrentStatus != EnumVisitRequestStatus.Pending_SecurityDesk1_Approval.GetDescription() &&
+      visitRequest.CurrentStatus != EnumVisitRequestStatus.Pending_SecurityDesk2_Approval.GetDescription()))
             {
                 throw new ApplicationException("Visit request not found or cannot be returned in its current status.");
             }
+
 
             // Basic check: ensure the approver is a valid employee
             var approver = await _employeeRepository.GetEmployeeByIdAsync(approverEmployeeSystemGeneratedId);

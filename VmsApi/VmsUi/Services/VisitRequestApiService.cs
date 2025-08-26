@@ -275,11 +275,21 @@ namespace VmsUi.Services
 
             var response = await _httpClient.PutAsync(url, jsonContent);
 
-            response.EnsureSuccessStatusCode();
+            var responseBody = await response.Content.ReadAsStringAsync();
+
+            if (!response.IsSuccessStatusCode)
+            {
+                // Show the exact API response message to debug
+                throw new ApplicationException(
+                    $"API call failed ({(int)response.StatusCode} {response.StatusCode}): {responseBody}"
+                );
+            }
 
             var jsonDoc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
             return jsonDoc.RootElement.GetProperty("message").GetString();
         }
+
+       
 
         //public async Task PutAsync<T>(string endpoint, T data)
         //{

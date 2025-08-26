@@ -236,10 +236,18 @@ namespace VmsUi.Controllers
         {
             try
             {
+                // fetch full request details from API
+                var visitRequestDetails = await _visitRequestApiService.GetVisitRequestDetailsAsync(id);
+
+                // pick the first visitor (or adjust based on your logic)
+                var firstVisitor = visitRequestDetails.Visitors.FirstOrDefault();
+
                 var dto = new ApprovalActionDto
                 {
                     RequestId = id,
-                    Comments = comments
+                    Comments = comments,
+                    VisitorPhotoUrl = "default.jpg", 
+                    VisitorId = firstVisitor?.VisitorId ?? 0    
                 };
 
                 // get user role
