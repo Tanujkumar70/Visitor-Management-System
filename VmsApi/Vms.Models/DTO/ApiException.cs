@@ -18,4 +18,8 @@ namespace Vms.Models.DTO
             ErrorContent = errorContent;
         }
     }
+    public class ApiMessageResponseDto
+    {
+        public string Message { get; set; }
+    }
 }

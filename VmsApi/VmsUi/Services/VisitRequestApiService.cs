@@ -59,6 +59,7 @@ namespace VmsUi.Services
                 throw new ApiException(response.StatusCode, errorContent, $"API call failed with status code {response.StatusCode}.");
             }
         }
+
         /// <summary>
         /// Adds the JWT token from session to the request headers
         /// </summary>
@@ -161,7 +162,7 @@ namespace VmsUi.Services
 
         
         // ---------------- Approve ----------------
-        public async Task<string> RequestApproveHod(ApprovalActionDto data)
+        public async Task<ApiMessageResponseDto> RequestApproveHod(ApprovalActionDto data)
         {
             AddAuthorizationHeader();
             var jsonContent = new StringContent(
@@ -170,7 +171,7 @@ namespace VmsUi.Services
                 "application/json"
             );
 
-            return await PutAsync<string>("VisitRequests/approve/hod", jsonContent);
+            return await PutAsync<ApiMessageResponseDto>("VisitRequests/approve/hod", jsonContent);
         }
 
         public async Task<string> RequestApproveFacilityAdmin(ApprovalActionDto data)

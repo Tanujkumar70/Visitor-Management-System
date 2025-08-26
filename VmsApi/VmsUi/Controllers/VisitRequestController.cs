@@ -1,8 +1,10 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using Enum;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NToastNotify;
 using System.IO;
 using System.Security.Claims;
+using Vms.Enum;
 using Vms.Helper;
 using Vms.Models.DTO;
 using VmsUi.Services;
@@ -246,9 +248,12 @@ namespace VmsUi.Controllers
                 switch (actionType.ToLower())
                 {
                     case "approve":
-                        if (role == "HOD")
-                            await _visitRequestApiService.RequestApproveHod(dto);
-                        else if (role == "Facility Admin")
+                        if (role == EnumRole.HOD.GetDescription())
+                        {
+                            var res= await _visitRequestApiService.RequestApproveHod(dto);
+                            _toastNotification.AddSuccessToastMessage(res.Message);
+                        }
+                        else if (role == EnumRole.Facility_Admin.GetDescription())
                             await _visitRequestApiService.RequestApproveFacilityAdmin(dto);
                         else if (role == "Security Desk 1")
                             await _visitRequestApiService.RequestApproveSecurityDesk1(dto);

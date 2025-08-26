@@ -11,6 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Enum\Vms.Enum.csproj" />
     <ProjectReference Include="..\Helper\Vms.Helper.csproj" />
     <ProjectReference Include="..\Vms.Models\Vms.Models.csproj" />
   </ItemGroup>

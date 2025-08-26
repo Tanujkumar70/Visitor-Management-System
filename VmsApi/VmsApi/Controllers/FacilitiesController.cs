@@ -30,7 +30,7 @@ namespace VmsApi.Controllers
         /// <param name="id">The ID of the facility to retrieve.</param>
         /// <returns>A FacilityDetailsDto object.</returns>
         [HttpGet("{id}")]
-        [Authorize(Policy = "CanViewFacilities")]
+        //[Authorize(Policy = "CanViewFacilities")]
         [ProducesResponseType(typeof(FacilityDetailsDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))]
@@ -67,7 +67,7 @@ namespace VmsApi.Controllers
         /// </summary>
         /// <returns>A list of FacilityDetailsDto objects.</returns>
         [HttpGet]
-        [Authorize(Policy = "CanViewFacilities")]
+        //[Authorize(Policy = "CanViewFacilities")]
         [ProducesResponseType(typeof(IEnumerable<FacilityDetailsDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
