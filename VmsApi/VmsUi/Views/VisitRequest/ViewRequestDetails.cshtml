@@ -328,6 +328,21 @@
             </div>
         }
 
+        @using System.Security.Claims
+        @{
+            var role = User.FindFirstValue(ClaimTypes.Role);
+        }
+        @if (role == "Security Desk 1")
+        {
+            <div id="camera-section">
+                <h3>Capture Visitor Photo</h3>
+                <video id="video" width="320" height="240" autoplay></video>
+                <button id="captureBtn">Capture</button>
+                <canvas id="canvas" width="320" height="240" style="display:none;"></canvas>
+                <img id="capturedImage" style="display:none;" />
+                <button id="submitPhotoBtn" style="display:none;">Submit Photo</button>
+            </div>
+        }
 
       
     </div>
