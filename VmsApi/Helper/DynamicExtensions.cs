@@ -74,5 +74,8 @@ namespace Vms.Helper
     {
         public static string KeyToken = "JwtToken";
         public static string userInfo = "userInfo";
+
+        public const string CryptoKey = "oF4q/1+T8H+wJ2eL5mSgQ2BfC9yD6u7a";
+        public const string CryptoIV = "oZ+n9x/c2k/v9y/c";
     }
 }
