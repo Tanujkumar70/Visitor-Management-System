@@ -436,8 +436,8 @@ namespace VmsApi.Services
             }
 
             // Hash the password
-            //string passwordHash = BCrypt.Net.BCrypt.HashPassword(employeeDto.Password);
-            string passwordHash = employeeDto.Password;
+            string passwordHash = BCrypt.Net.BCrypt.HashPassword(employeeDto.Password);
+            //string passwordHash = employeeDto.Password;
 
             var newEmployee = new Employee
             {
@@ -461,6 +461,55 @@ namespace VmsApi.Services
             await _employeeRepository.CreateEmployeeAsync(newEmployee);            
             var createdEmployee = await _employeeRepository.GetEmployeeByIdAsync(newEmployee.SystemGeneratedEmployeeId);
             return MapEmployeeToDto(createdEmployee);
+        }
+        public async Task UpdateEmployeePasswordAsync(int systemGeneratedEmployeeId, EmployeeUpdatePasswordDto employeeUpdatePasswordDto)
+        {
+            var existingEmployee = await _employeeRepository.GetEmployeeByIdAsync(systemGeneratedEmployeeId);
+            if (existingEmployee == null)
+            {
+                throw new ApplicationException($"Employee with ID {systemGeneratedEmployeeId} not found.");
+            }
+            var employee = await _employeeRepository.GetEmployeeHashDetailsByEmpIdAsync(existingEmployee.EmployeeId);
+
+            if (employee == null || !employee.IsActive) // Check if employee exists and is active
+            {
+                throw new ApplicationException("Incorrect Credential.");
+            }
+            if (!BCrypt.Net.BCrypt.Verify(employeeUpdatePasswordDto.ExistingPassword, employee.PasswordHash)) // Check if employee exists and is active
+            {
+                throw new ApplicationException("Incorrect Credential.");
+            }
+           
+            // Update core employee fields          
+            existingEmployee.PasswordHash = BCrypt.Net.BCrypt.HashPassword(employeeUpdatePasswordDto.NewPassword);                   
+
+            await WithTransactionAsync(async (conn, trans) =>
+            {
+                await _employeeRepository.UpdateEmployeePasswordAsync(existingEmployee, trans);               
+            });
+        }
+
+        public async Task ResetEmployeePasswordAsync(int systemGeneratedEmployeeId, EmployeeResetPasswordDto employeeResetPasswordDto)
+        {
+            var existingEmployee = await _employeeRepository.GetEmployeeByIdAsync(systemGeneratedEmployeeId);
+            if (existingEmployee == null)
+            {
+                throw new ApplicationException($"Employee with ID {systemGeneratedEmployeeId} not found.");
+            }
+            var employee = await _employeeRepository.GetEmployeeHashDetailsByEmpIdAsync(existingEmployee.EmployeeId);
+
+            if (employee == null || !employee.IsActive) // Check if employee exists and is active
+            {
+                throw new ApplicationException("Incorrect Credential.");
+            }           
+
+            // Update core employee fields          
+            existingEmployee.PasswordHash = BCrypt.Net.BCrypt.HashPassword(employeeResetPasswordDto.NewPassword);
+
+            await WithTransactionAsync(async (conn, trans) =>
+            {
+                await _employeeRepository.UpdateEmployeePasswordAsync(existingEmployee, trans);
+            });
         }
 
         public async Task UpdateEmployeeAsync(int systemGeneratedEmployeeId, EmployeeUpdateDto employeeDto)
@@ -490,8 +539,9 @@ namespace VmsApi.Services
             // Update password only if provided
             if (!string.IsNullOrWhiteSpace(employeeDto.Password))
             {
-                //existingEmployee.PasswordHash = BCrypt.Net.BCrypt.HashPassword(employeeDto.Password);
-                existingEmployee.PasswordHash = employeeDto.Password;
+                existingEmployee.PasswordHash = BCrypt.Net.BCrypt.HashPassword(employeeDto.Password);
+
+                //existingEmployee.PasswordHash = employeeDto.Password;
             }
 
             // Prepare department and role assignments for repository

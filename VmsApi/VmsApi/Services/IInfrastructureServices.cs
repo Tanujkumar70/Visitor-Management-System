@@ -40,6 +40,10 @@ namespace VmsApi.Services
         Task DeleteEmployeeAsync(int systemGeneratedEmployeeId);
         Task SetEmployeeDepartmentAssignmentsAsync(int employeeId, EmployeeDepartmentAssignmentDto assignmentDto);
         Task SetEmployeeRoleAssignmentsAsync(int employeeId, UserRoleAssignmentDto assignmentDto);
+
+        Task UpdateEmployeePasswordAsync(int systemGeneratedEmployeeId, EmployeeUpdatePasswordDto employeeUpdatePasswordDto);
+
+        Task ResetEmployeePasswordAsync(int systemGeneratedEmployeeId, EmployeeResetPasswordDto employeeResetPasswordDto);
     }
 
     // --- Role Service ---

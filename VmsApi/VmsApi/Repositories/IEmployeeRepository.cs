@@ -31,6 +31,7 @@ namespace VmsApi.Repositories
 
         // Updates a core employee record and their department assignments.
         Task UpdateEmployeeAsync(Employee employee, IDbTransaction transaction = null);
+        Task UpdateEmployeePasswordAsync(Employee employee, IDbTransaction transaction = null);
 
         // Deletes an employee and all their associated records.
         Task DeleteEmployeeAsync(int systemGeneratedEmployeeId);
@@ -662,6 +663,33 @@ namespace VmsApi.Repositories
 
                 await connection.ExecuteAsync(sql, department, transaction: transaction);
                 return departmentId;
+            }
+            finally
+            {
+                if (wasConnectionOpenedHere) connection.Close();
+            }
+        }
+        public async Task UpdateEmployeePasswordAsync(Employee employee, IDbTransaction transaction = null)
+        {
+            IDbConnection connection = transaction?.Connection ?? CreateConnection();
+            bool wasConnectionOpenedHere = false;
+            if (transaction == null && connection.State != ConnectionState.Open)
+            {
+                connection.Open();
+                wasConnectionOpenedHere = true;
+            }
+
+            try
+            {
+                var updateEmployeeSql = @"
+                    UPDATE EMPLOYEE
+                    SET                        
+                        PASSWORDHASH = :PasswordHash                      
+                    WHERE
+                        SYSTEMGENERATEDEMPLOYEEID = :SystemGeneratedEmployeeId";
+                         
+                await connection.ExecuteAsync(updateEmployeeSql, employee, transaction: transaction);                
+
             }
             finally
             {
