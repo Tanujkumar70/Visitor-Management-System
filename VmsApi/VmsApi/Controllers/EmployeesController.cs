@@ -283,8 +283,9 @@ namespace VmsApi.Controllers
         /// <param name="assignmentDto">The new list of department assignments.</param>
         /// <returns>A 204 No Content response if successful.</returns>
         [HttpPut("{employeeId}/departments")]
-        [Authorize(Policy = "CanManageEmployeeAssignments")]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [Authorize(Policy = "RequireFacilityAppAdminRole")]
+        [Authorize(Policy = "CanManageFacilityData")]
+        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
@@ -304,7 +305,7 @@ namespace VmsApi.Controllers
             try
             {
                 await _employeeManagementService.SetEmployeeDepartmentAssignmentsAsync(employeeId, assignmentDto);
-                return NoContent();
+                return Ok(new { message = "Details updated." });
             }
             catch (ApplicationException ex)
             {
@@ -328,8 +329,9 @@ namespace VmsApi.Controllers
         /// <param name="assignmentDto">The new list of role IDs.</param>
         /// <returns>A 204 No Content response if successful.</returns>
         [HttpPut("{employeeId}/roles")]
-        [Authorize(Policy = "CanManageEmployeeAssignments")]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [Authorize(Policy = "RequireSuperAdminRole")]
+        [Authorize(Policy = "CanManageUsersAndRoles")]
+        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
@@ -349,7 +351,7 @@ namespace VmsApi.Controllers
             try
             {
                 await _employeeManagementService.SetEmployeeRoleAssignmentsAsync(employeeId, assignmentDto);
-                return NoContent();
+                return Ok(new { message = "Details updated." });
             }
             catch (ApplicationException ex)
             {

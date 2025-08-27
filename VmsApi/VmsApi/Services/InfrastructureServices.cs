@@ -564,23 +564,23 @@ namespace VmsApi.Services
 
                 // Additional logic: If any assignment marks an employee as HOD, ensure Department.HODEMPLOYEEID is updated
                 // And if an employee is *removed* from HOD status, ensure Department.HODEMPLOYEEID is set to NULL if applicable.
-                foreach (var currentAssignment in departmentAssignments)
-                {
-                    if (currentAssignment.IsHod)
-                    {
-                        // Set this employee as HOD for this department
-                        await _departmentRepository.SetHodForDepartmentAsync(currentAssignment.DepartmentId, employeeId, trans);
-                    }
-                    else
-                    {
-                        // Check if this employee was previously HOD for this department and is now not.
-                        var department = await _departmentRepository.GetDepartmentByIdAsync(currentAssignment.DepartmentId, trans);
-                        if (department != null && department.HodEmployeeId == employeeId)
-                        {
-                            await _departmentRepository.RemoveHodForDepartmentAsync(currentAssignment.DepartmentId, trans);
-                        }
-                    }
-                }
+                //foreach (var currentAssignment in departmentAssignments)
+                //{
+                //    if (currentAssignment.IsHod)
+                //    {
+                //        // Set this employee as HOD for this department
+                //        await _departmentRepository.SetHodForDepartmentAsync(currentAssignment.DepartmentId, employeeId, trans);
+                //    }
+                //    else
+                //    {
+                //        // Check if this employee was previously HOD for this department and is now not.
+                //        var department = await _departmentRepository.GetDepartmentByIdAsync(currentAssignment.DepartmentId, trans);
+                //        if (department != null && department.HodEmployeeId == employeeId)
+                //        {
+                //            await _departmentRepository.RemoveHodForDepartmentAsync(currentAssignment.DepartmentId, trans);
+                //        }
+                //    }
+                //}
             });
         }
 

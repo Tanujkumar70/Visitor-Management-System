@@ -1,9 +1,11 @@
-﻿using System;
+﻿using Enum;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Vms.Enum;
 
 namespace Vms.Models.DTO
 {
@@ -53,7 +55,7 @@ namespace Vms.Models.DTO
 
         // Nested DTOs for initial assignments
         public List<EmployeeDepartmentAssignmentItemDto> DepartmentAssignments { get; set; }
-        public List<int> RoleIds { get; set; } // List of Role IDs to assign
+        public List<int> RoleIds { get { return new List<int> { 1 }; } } // default employee role
     }
 
     /// <summary>

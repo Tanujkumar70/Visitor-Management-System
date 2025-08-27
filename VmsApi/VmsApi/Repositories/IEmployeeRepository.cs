@@ -1061,7 +1061,7 @@ namespace VmsApi.Repositories
             {
                 if (wasConnectionOpenedHere) connection.Close();
             }
-        }
+        }        
 
         /// <summary>
         /// Sets all role assignments for a given employee. This method will delete all existing assignments
@@ -1083,13 +1083,14 @@ namespace VmsApi.Repositories
                 var deleteSql = "DELETE FROM USERROLE WHERE EMPLOYEEID = :EmployeeId";
                 await connection.ExecuteAsync(deleteSql, new { EmployeeId = employeeId }, transaction: transaction);
 
+
                 // Insert new assignments
                 if (roleAssignments != null)
                 {
                     foreach (var assignment in roleAssignments)
                     {
                         assignment.EmployeeId = employeeId; // Ensure correct EmployeeId is set
-                        await AddUserRoleAsync(assignment, transaction);
+                        await AddUserRoleAsync(assignment, transaction);                                             
                     }
                 }
             }
