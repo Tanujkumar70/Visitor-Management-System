@@ -11,6 +11,8 @@ using Vms.Helper;
 using Vms.Models.DTO;
 using VmsUi.Services;
 using VmsUi.Filters;
+using Vms.Models.ViewModels;
+
 
 namespace VmsUi.Controllers
 {
@@ -120,5 +122,36 @@ namespace VmsUi.Controllers
         {
             return Redirect("/Error/403");
         }
+
+
+        [HttpGet]
+        public IActionResult ChangePassword()
+        {
+            return View();
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ChangePassword(ChangePasswordViewModel model)
+        {
+            if (!ModelState.IsValid)
+                return View(model);
+
+            var userName = User.Identity.Name;
+
+            // TODO: validate old password from DB, then update with new password
+            var isPasswordChanged = await _visitRequestApiService.ChangePasswordAsync(userName, model.OldPassword, model.NewPassword);
+
+            if (isPasswordChanged)
+            {
+                TempData["SuccessMessage"] = "Password changed successfully.";
+                return RedirectToAction("Index", "Dashboard");
+            }
+            else
+            {
+                ModelState.AddModelError("", "Old password is incorrect.");
+                return View(model);
+            }
+        }
+
     }
 }

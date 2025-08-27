@@ -174,7 +174,7 @@ namespace VmsUi.Services
             return await PutAsync<ApiMessageResponseDto>("VisitRequests/approve/hod", jsonContent);
         }
 
-        public async Task<string> RequestApproveFacilityAdmin(ApprovalActionDto data)
+        public async Task<ApiMessageResponseDto> RequestApproveFacilityAdmin(ApprovalActionDto data)
         {
             AddAuthorizationHeader();
             var jsonContent = new StringContent(
@@ -183,10 +183,10 @@ namespace VmsUi.Services
                 "application/json"
             );
 
-            return await PutAsync<string>("VisitRequests/approve/facilityadmin", jsonContent);
+            return await PutAsync<ApiMessageResponseDto>("VisitRequests/approve/facilityadmin", jsonContent);
         }
 
-        public async Task<string> RequestApproveSecurityDesk1(ApprovalActionDto data)
+        public async Task<ApiMessageResponseDto> RequestApproveSecurityDesk1(ApprovalActionDto data)
         {
             AddAuthorizationHeader();
             var jsonContent = new StringContent(
@@ -195,10 +195,10 @@ namespace VmsUi.Services
                 "application/json"
             );
 
-            return await PutAsync<string>("VisitRequests/approve/securitydesk1", jsonContent);
+            return await PutAsync<ApiMessageResponseDto>("VisitRequests/approve/securitydesk1", jsonContent);
         }
 
-        public async Task<string> RequestApproveSecurityDesk2(ApprovalActionDto data)
+        public async Task<ApiMessageResponseDto> RequestApproveSecurityDesk2(ApprovalActionDto data)
         {
             AddAuthorizationHeader();
             var jsonContent = new StringContent(
@@ -207,11 +207,11 @@ namespace VmsUi.Services
                 "application/json"
             );
 
-            return await PutAsync<string>("VisitRequests/approve/securitydesk2", jsonContent);
+            return await PutAsync<ApiMessageResponseDto>("VisitRequests/approve/securitydesk2", jsonContent);
         }
 
         // ---------------- Reject ----------------
-        public async Task<string> RequestRejectHod(ApprovalActionDto data)
+        public async Task<ApiMessageResponseDto> RequestRejectHod(ApprovalActionDto data)
         {
             AddAuthorizationHeader();
             var jsonContent = new StringContent(
@@ -220,10 +220,10 @@ namespace VmsUi.Services
                 "application/json"
             );
 
-            return await PutAsync<string>("VisitRequests/reject/hod", jsonContent);
+            return await PutAsync<ApiMessageResponseDto>("VisitRequests/reject/hod", jsonContent);
         }
 
-        public async Task<string> RequestRejectFacilityAdmin(ApprovalActionDto data)
+        public async Task<ApiMessageResponseDto> RequestRejectFacilityAdmin(ApprovalActionDto data)
         {
             AddAuthorizationHeader();
             var jsonContent = new StringContent(
@@ -232,10 +232,10 @@ namespace VmsUi.Services
                 "application/json"
             );
 
-            return await PutAsync<string>("VisitRequests/reject/facilityadmin", jsonContent);
+            return await PutAsync<ApiMessageResponseDto>("VisitRequests/reject/facilityadmin", jsonContent);
         }
 
-        public async Task<string> RequestRejectSecurityDesk1(ApprovalActionDto data)
+        public async Task<ApiMessageResponseDto> RequestRejectSecurityDesk1(ApprovalActionDto data)
         {
             AddAuthorizationHeader();
             var jsonContent = new StringContent(
@@ -244,10 +244,10 @@ namespace VmsUi.Services
                 "application/json"
             );
 
-            return await PutAsync<string>("VisitRequests/reject/securitydesk1", jsonContent);
+            return await PutAsync<ApiMessageResponseDto>("VisitRequests/reject/securitydesk1", jsonContent);
         }
 
-        public async Task<string> RequestRejectSecurityDesk2(ApprovalActionDto data)
+        public async Task<ApiMessageResponseDto> RequestRejectSecurityDesk2(ApprovalActionDto data)
         {
             AddAuthorizationHeader();
             var jsonContent = new StringContent(
@@ -256,7 +256,7 @@ namespace VmsUi.Services
                 "application/json"
             );
 
-            return await PutAsync<string>("VisitRequests/reject/securitydesk2", jsonContent);
+            return await PutAsync<ApiMessageResponseDto>("VisitRequests/reject/securitydesk2", jsonContent);
         }
 
         // ---------------- Clarify ----------------
@@ -289,20 +289,16 @@ namespace VmsUi.Services
             return jsonDoc.RootElement.GetProperty("message").GetString();
         }
 
-       
 
-        //public async Task PutAsync<T>(string endpoint, T data)
-        //{
-        //    AddAuthorizationHeader();
-        //    var jsonContent = new StringContent(
-        //        JsonSerializer.Serialize(loginRequestDto, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }),
-        //        Encoding.UTF8,
-        //        "application/json"
-        //    );
+        public async Task<bool> ChangePasswordAsync(string userName, string oldPassword, string newPassword)
+        {
+            var requestBody = new { userName, oldPassword, newPassword };
 
-        //    return await PutAsync<LoginResponse>("Auth/login", jsonContent);
+            var response = await _httpClient.PutAsJsonAsync("Auth/changepassword", requestBody);
+            response.EnsureSuccessStatusCode();
 
-        //}
+            return response.IsSuccessStatusCode;
+        }
 
     }
 }

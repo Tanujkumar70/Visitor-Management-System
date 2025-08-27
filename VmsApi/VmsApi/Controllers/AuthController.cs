@@ -74,5 +74,37 @@ namespace VmsApi.Controllers
 
             return Ok(loginResponse);          
         }
+        // DTO for change password request
+        public class ChangePasswordDto
+        {
+            public string UserName { get; set; } // or EmployeeId
+            public string OldPassword { get; set; }
+            public string NewPassword { get; set; }
+        }
+
+        // Inside AuthController.cs
+        [HttpPut("changepassword")]
+        public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDto model)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+
+            // 1. Find employee
+            var employee = await _repo.GetEmployeeHashDetailsByEmpIdAsync(model.UserName);
+            if (employee == null || !employee.IsActive)
+                return Unauthorized("User not found or inactive.");
+
+            // 2. Validate old password (⚠️ right now you are comparing plain text)
+            if (employee.PasswordHash != model.OldPassword)
+                return BadRequest("Old password is incorrect.");
+
+            // 3. Update password
+            var result = await _repo.UpdatePasswordAsync(employee.SystemGeneratedEmployeeId, model.NewPassword);
+            if (!result)
+                return StatusCode(500, "Error updating password.");
+
+            return Ok("Password changed successfully.");
+        }
+
     }
 }

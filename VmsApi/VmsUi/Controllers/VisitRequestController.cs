@@ -6,8 +6,11 @@ using System.IO;
 using System.Security.Claims;
 using Vms.Enum;
 using Vms.Helper;
+using Vms.Models;
+using Vms.Models.DTO;
 using Vms.Models.DTO;
 using VmsUi.Services;
+
 
 namespace VmsUi.Controllers
 {
@@ -232,22 +235,14 @@ namespace VmsUi.Controllers
         }
         [HttpPost]
         [Authorize] // make sure only logged-in users can hit this
-        public async Task<IActionResult> ProcessRequest(int id, string actionType, string comments)
+        public async Task<IActionResult> ProcessRequest(int id, int visitorId, string actionType, string comments)
         {
             try
             {
-                // fetch full request details from API
-                var visitRequestDetails = await _visitRequestApiService.GetVisitRequestDetailsAsync(id);
-
-                // pick the first visitor (or adjust based on your logic)
-                var firstVisitor = visitRequestDetails.Visitors.FirstOrDefault();
-
                 var dto = new ApprovalActionDto
                 {
                     RequestId = id,
                     Comments = comments,
-                    VisitorPhotoUrl = "default.jpg", 
-                    VisitorId = firstVisitor?.VisitorId ?? 0    
                 };
 
                 // get user role
@@ -258,30 +253,62 @@ namespace VmsUi.Controllers
                     case "approve":
                         if (role == EnumRole.HOD.GetDescription())
                         {
-                            var res= await _visitRequestApiService.RequestApproveHod(dto);
+                            var res = await _visitRequestApiService.RequestApproveHod(dto);
                             _toastNotification.AddSuccessToastMessage(res.Message);
                         }
                         else if (role == EnumRole.Facility_Admin.GetDescription())
-                            await _visitRequestApiService.RequestApproveFacilityAdmin(dto);
-                        else if (role == "Security Desk 1")
-                            await _visitRequestApiService.RequestApproveSecurityDesk1(dto);
-                        else if (role == "Security Desk 2")
-                            await _visitRequestApiService.RequestApproveSecurityDesk2(dto);
+                        {
+                            var res = await _visitRequestApiService.RequestApproveFacilityAdmin(dto);
+                            _toastNotification.AddSuccessToastMessage(res.Message);
+                        }
+                        else if (role == EnumRole.Security_Desk1.GetDescription())
+                        {
+                            var photoPath = HttpContext.Session.GetString($"VisitorPhotoPath_{visitorId}");
+                            if (!string.IsNullOrEmpty(photoPath))
+                            {
+                                dto.VisitorPhotoUrl = photoPath;
+                                dto.VisitorId = visitorId;
+                            }
+                            var res = await _visitRequestApiService.RequestApproveSecurityDesk1(dto);
+                            _toastNotification.AddSuccessToastMessage(res.Message);
+
+                        }
+                        else if (role == EnumRole.Security_Desk2.GetDescription())
+                        {
+                            var res = await _visitRequestApiService.RequestApproveSecurityDesk2(dto);
+                            _toastNotification.AddSuccessToastMessage(res.Message);
+                        }
                         else
+                        {
                             _toastNotification.AddErrorToastMessage("Role not authorized to approve.");
+                        }
                         break;
 
                     case "reject":
-                        if (role == "HOD")
-                            await _visitRequestApiService.RequestRejectHod(dto);
-                        else if (role == "Facility Admin")
-                            await _visitRequestApiService.RequestRejectFacilityAdmin(dto);
-                        else if (role == "Security Desk 1")
-                            await _visitRequestApiService.RequestRejectSecurityDesk1(dto);
-                        else if (role == "Security Desk 2")
-                            await _visitRequestApiService.RequestRejectSecurityDesk2(dto);
+                        if (role == EnumRole.HOD.GetDescription())
+                        {
+                            var res = await _visitRequestApiService.RequestRejectHod(dto);
+                            _toastNotification.AddSuccessToastMessage(res.Message);
+                        }
+                        else if (role == EnumRole.Facility_Admin.GetDescription())
+                        {
+                            var res = await _visitRequestApiService.RequestRejectFacilityAdmin(dto);
+                            _toastNotification.AddSuccessToastMessage(res.Message);
+                        }
+                        else if (role == EnumRole.Security_Desk1.GetDescription())
+                        {
+                            var res = await _visitRequestApiService.RequestRejectSecurityDesk1(dto);
+                            _toastNotification.AddSuccessToastMessage(res.Message);
+                        }
+                        else if (role == EnumRole.Security_Desk2.GetDescription())
+                        {
+                            var res = await _visitRequestApiService.RequestRejectSecurityDesk2(dto);
+                            _toastNotification.AddSuccessToastMessage(res.Message);
+                        }
                         else
+                        {
                             _toastNotification.AddErrorToastMessage("Role not authorized to reject.");
+                        }
                         break;
 
                     case "clarify":
@@ -303,6 +330,58 @@ namespace VmsUi.Controllers
             }
 
             return RedirectToAction("Inbox");
+        }
+
+        [HttpPost]
+        [Authorize(Roles = "Security Desk 1")]
+        public async Task<IActionResult> UploadVisitorPhoto([FromBody] UploadPhotoDto dto)
+        {
+            try
+            {
+                var base64Data = dto.PhotoBase64.Split(',')[1];
+                var bytes = Convert.FromBase64String(base64Data);
+
+                // ---- Root outside wwwroot ----
+                string uploadsRoot = Path.Combine(Directory.GetCurrentDirectory(), "Uploads");
+
+                // ✅ Get logged-in employee from session
+                string empsysgenid = "0";
+                var userJson = HttpContext.Session.GetString(ConstVariable.userInfo);
+                if (!string.IsNullOrEmpty(userJson))
+                {
+                    var userObj = System.Text.Json.JsonSerializer.Deserialize<LoginResponse>(userJson);
+                    empsysgenid = userObj.SystemGeneratedEmployeeId.ToString();
+                }
+
+                // ✅ Sanitize employee id
+                empsysgenid = string.Concat(empsysgenid.Split(Path.GetInvalidFileNameChars()));
+
+                // ✅ Create a unique folder for this visit request
+                string folderName = $"{empsysgenid}_VisitRequest_{DateTime.Now:yyyyMMdd_HHmmss}";
+                string employeeFolderPath = Path.Combine(uploadsRoot, folderName);
+
+                if (!Directory.Exists(employeeFolderPath))
+                    Directory.CreateDirectory(employeeFolderPath);
+
+                // ✅ File name for this visitor
+                string fileName = $"Visitor_{dto.VisitorId}_Photo_{DateTime.Now:yyyyMMdd_HHmmss}.jpg";
+                string filePath = Path.Combine(employeeFolderPath, fileName);
+
+                // ✅ Save file physically
+                await System.IO.File.WriteAllBytesAsync(filePath, bytes);
+
+                string relativePath = Path.Combine("\\Uploads", folderName, fileName);
+
+                // ✅ Store relative path in session (per visitor)
+                HttpContext.Session.SetString($"VisitorPhotoPath_{dto.VisitorId}", relativePath);
+
+                // ✅ Return relativePath instead of full system path
+                return Ok(new { success = true, message = "Photo uploaded successfully.", photoPath = relativePath });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { success = false, message = $"Failed to upload photo: {ex.Message}" });
+            }
         }
 
 

@@ -316,6 +316,7 @@
             <div class="mt-4">
                 <form asp-action="ProcessRequest" asp-controller="VisitRequest" method="post">
                     <input type="hidden" name="id" value="@Model.RequestId" />
+                    <input type="hidden" name="visitorId" value="@Model.Visitors.FirstOrDefault()?.VisitorId" />
 
                     <!-- Single comments input -->
                     <input type="text" name="comments" placeholder="Enter comments" class="form-control mb-2" />
@@ -332,7 +333,7 @@
         @{
             var role = User.FindFirstValue(ClaimTypes.Role);
         }
-        @if (role == "Security Desk 1")
+        @if (role == "Security Desk 1" && Model.Visitors.Any())
         {
             <div id="camera-section">
                 <h3>Capture Visitor Photo</h3>
@@ -348,9 +349,102 @@
     </div>
 </div>
 
+
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
             integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
             crossorigin="anonymous"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const cameraSection = document.getElementById("camera-section");
+            if (!cameraSection) return;
+
+            const video = document.getElementById("video");
+            const canvas = document.getElementById("canvas");
+            const captureBtn = document.getElementById("captureBtn");
+            const capturedImage = document.getElementById("capturedImage");
+            const submitBtn = document.getElementById("submitPhotoBtn");
+
+            let stream = null; // ⭐ Added
+
+            // Get visitor ID safely
+            const visitor = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Visitors.FirstOrDefault()));
+            const visitorId = visitor ? visitor.VisitorId : 0;
+
+            if (visitorId === 0) {
+                alert("No visitor found to capture photo.");
+                captureBtn.disabled = true;
+                submitBtn.disabled = true;
+                return;
+            }
+
+            // Access webcam
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                navigator.mediaDevices.getUserMedia({ video: true })
+                    .then(function (s) {
+                        stream = s; // ⭐ Save the stream
+                        video.srcObject = stream;
+                        video.play();
+                    })
+                    .catch(function (err) {
+                        console.error("Webcam error: ", err);
+                        alert("Cannot access webcam.");
+                        captureBtn.disabled = true;
+                        submitBtn.disabled = true;
+                    });
+            } else {
+                alert("Webcam not supported in your browser.");
+                captureBtn.disabled = true;
+                submitBtn.disabled = true;
+            }
+
+            // Capture image
+            captureBtn.addEventListener("click", function () {
+                const ctx = canvas.getContext("2d");
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                const dataUrl = canvas.toDataURL("image/jpeg");
+                capturedImage.src = dataUrl;
+                capturedImage.style.display = "block";
+                submitBtn.style.display = "inline-block";
+            });
+
+            // Submit captured image
+            submitBtn.addEventListener("click", async function () {
+                if (!capturedImage.src) {
+                    alert("Please capture the image first.");
+                    return;
+                }
+
+                try {
+                    const response = await fetch('/VisitRequest/UploadVisitorPhoto', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ VisitorId: visitorId, PhotoBase64: capturedImage.src })
+                    });
+
+                    const result = await response.json();
+                    if (result.success) {
+                        alert("Photo uploaded successfully!");
+
+                        // ⭐ Turn off camera after successful submit
+                        if (stream) {
+                            stream.getTracks().forEach(track => track.stop());
+                            video.srcObject = null;
+                        }
+
+                        // Optionally disable buttons after success
+                        captureBtn.disabled = true;
+                        submitBtn.disabled = true;
+                    } else {
+                        alert("Failed to upload photo: " + result.message);
+                    }
+                } catch (err) {
+                    console.error(err);
+                    alert("An error occurred while uploading the photo.");
+                }
+            });
+        });
+    </script>
 }
 

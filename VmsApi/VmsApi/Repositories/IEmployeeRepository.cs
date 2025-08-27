@@ -49,6 +49,8 @@ namespace VmsApi.Repositories
         Task UpdateEmployeeDepartmentAsync(EmployeeDepartment employeeDepartment, IDbTransaction transaction = null);
         Task DeleteEmployeeDepartmentAsync(int employeeId, int departmentId, IDbTransaction transaction = null);
         Task SetEmployeeDepartmentsAsync(int employeeId, IEnumerable<EmployeeDepartment> departmentAssignments, IDbTransaction transaction = null);
+
+        Task<bool> UpdatePasswordAsync(int systemGeneratedEmployeeId, string newPassword);
     }
 
     public class EmployeeRepository : IEmployeeRepository
@@ -1125,6 +1127,24 @@ namespace VmsApi.Repositories
             finally
             {
                 if (wasConnectionOpenedHere) connection.Close();
+            }
+        }
+
+        public async Task<bool> UpdatePasswordAsync(int systemGeneratedEmployeeId, string newPassword)
+        {
+            using (var connection = CreateConnection())
+            {
+                var sql = @"UPDATE EMPLOYEE 
+                    SET PASSWORDHASH = :NewPassword 
+                    WHERE SYSTEMGENERATEDEMPLOYEEID = :EmployeeId";
+
+                var rowsAffected = await connection.ExecuteAsync(sql, new
+                {
+                    NewPassword = newPassword,  // ⚠️ ideally hash before saving
+                    EmployeeId = systemGeneratedEmployeeId
+                });
+
+                return rowsAffected > 0;
             }
         }
 
