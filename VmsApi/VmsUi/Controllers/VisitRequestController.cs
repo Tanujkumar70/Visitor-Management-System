@@ -70,7 +70,7 @@ namespace VmsUi.Controllers
                     ModelState.AddModelError("VisitorRequired", "Atleast One Visitor required");
                 }
 
-                if (!requestDto.Visitors.Exists(x => x.IsIDProofProvided && (!string.IsNullOrEmpty(x.IDPhotoPDF))))
+                if (!requestDto.Visitors.Exists(x => x.IsIDProofProvided))
                 {
                     ModelState.AddModelError("VisitorRequired", "Atleast one Visitor must provide id proof.");
                 }

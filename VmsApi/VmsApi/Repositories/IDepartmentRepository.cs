@@ -38,18 +38,8 @@ namespace VmsApi.Repositories
             var sql = @"
                 SELECT
                     d.DEPARTMENTID AS DepartmentId,
-                    d.DEPARTMENTNAME AS DepartmentName,
-                    d.HODEMPLOYEEID AS HodEmployeeId,
-                    e.SYSTEMGENERATEDEMPLOYEEID AS SystemGeneratedEmployeeId,
-                    e.EMPLOYEEID AS EmployeeId,
-                    e.NAME AS Name,
-                    e.DESIGNATION AS Designation,
-                    e.CONTACTINFORMATION AS ContactInformation,
-                    e.ALTERNATECONTACTINFORMATION AS AlternateContactInformation,
-                    e.FACILITYID AS FacilityId,
-                    e.ISACTIVE AS IsActive
-                FROM DEPARTMENT d
-                LEFT JOIN EMPLOYEE e ON d.HODEMPLOYEEID = e.SYSTEMGENERATEDEMPLOYEEID
+                    d.DEPARTMENTNAME AS DepartmentName                    
+                FROM DEPARTMENT d                
                 WHERE d.DEPARTMENTID = :DepartmentId";
 
             IDbConnection connection = transaction?.Connection ?? CreateConnection();
@@ -62,20 +52,9 @@ namespace VmsApi.Repositories
 
             try
             {
-                var departments = await connection.QueryAsync<Department, Employee, Department>(
-                     sql,
-                     (department, hodEmployee) =>
-                     {
-                         // If a HOD employee is found, assign it to the department
-                         if (hodEmployee != null)
-                         {
-                             department.HodEmployee = hodEmployee;
-                         }
-                         return department;
-                     },
-                     new { DepartmentId = departmentId }, // Pass the departmentId parameter
-                     transaction: transaction,
-                     splitOn: "SystemGeneratedEmployeeId" // Dapper will split the row into Department and Employee objects based on this column
+                var departments = await connection.QueryAsync<Department>(
+                     sql,new { DepartmentId = departmentId }, // Pass the departmentId parameter
+                     transaction: transaction
                  );
 
                 return departments.FirstOrDefault();
@@ -94,19 +73,9 @@ namespace VmsApi.Repositories
             var sql = @"
                 SELECT
                     d.DEPARTMENTID AS DepartmentId,
-                    d.DEPARTMENTNAME AS DepartmentName,
-                    d.HODEMPLOYEEID AS HodEmployeeId,
-                    e.SYSTEMGENERATEDEMPLOYEEID AS SystemGeneratedEmployeeId,
-                    e.EMPLOYEEID AS EmployeeId,
-                    e.NAME AS Name,
-                    e.DESIGNATION AS Designation,
-                    e.CONTACTINFORMATION AS ContactInformation,
-                    e.ALTERNATECONTACTINFORMATION AS AlternateContactInformation,
-                    e.FACILITYID AS FacilityId,
-                    e.ISACTIVE AS IsActive
-                FROM DEPARTMENT d
-                LEFT JOIN EMPLOYEE e ON d.HODEMPLOYEEID = e.SYSTEMGENERATEDEMPLOYEEID
-                ORDER BY d.DEPARTMENTNAME";
+                    d.DEPARTMENTNAME AS DepartmentName                    
+                FROM DEPARTMENT d                
+                WHERE d.DEPARTMENTID = :DepartmentId ORDER BY d.DEPARTMENTNAME";            
 
             IDbConnection connection = transaction?.Connection ?? CreateConnection();
             bool wasConnectionOpenedHere = false;
@@ -118,27 +87,11 @@ namespace VmsApi.Repositories
 
             try
             {
-                var departments = new Dictionary<int, Department>();
-
-                await connection.QueryAsync<Department, Employee, Department>(
-                    sql,
-                    (department, hodEmployee) =>
-                    {
-                        if (!departments.TryGetValue(department.DepartmentId, out var existingDepartment))
-                        {
-                            existingDepartment = department;
-                            departments.Add(existingDepartment.DepartmentId, existingDepartment);
-                        }
-                        if (hodEmployee != null)
-                        {
-                            existingDepartment.HodEmployee = hodEmployee;
-                        }
-                        return existingDepartment;
-                    },
-                    transaction: transaction,
-                    splitOn: "SystemGeneratedEmployeeId"
-                );
-                return departments.Values;
+                var departments = await connection.QueryAsync<Department>(
+                    sql, // Pass the departmentId parameter
+                    transaction: transaction
+                );                
+                return departments;
             }
             finally
             {

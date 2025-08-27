@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using VmsApi.Repositories; // Ensure this namespace is correct for VmsRepository
 using Vms.Models;     // Ensure this namespace is correct for Employee and Token models
 using Vms.Models.DTO;
+using Vms.Helper;
 
 namespace VmsApi.Controllers
 {
@@ -26,7 +27,7 @@ namespace VmsApi.Controllers
         /// <returns>An authentication token if successful, or Unauthorized/BadRequest.</returns>
         [HttpPost("login")]
         public async Task<ActionResult<LoginResponse>> Login([FromBody] LoginRequestDto request)
-        {
+        {           
             if (!ModelState.IsValid)
             {
                 return BadRequest(ModelState);
