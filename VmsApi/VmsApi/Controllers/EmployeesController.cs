@@ -240,6 +240,39 @@ namespace VmsApi.Controllers
                 return StatusCode(StatusCodes.Status500InternalServerError, new { message = "An error occurred while updating the employee.", details = ex.Message });
             }
         }
+        
+        [HttpPut("{employeeId}/updatepassword")]
+        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> UpdateEmployeePassword(int employeeId, [FromBody] EmployeeUpdatePasswordDto employeeUpdatePasswordDto)
+        {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
+            try
+            {
+                await _employeeManagementService.UpdateEmployeePasswordAsync(employeeId, employeeUpdatePasswordDto);
+                return Ok(new { message = "Employee details updated." });
+                //return NoContent();
+            }
+            catch (ApplicationException ex)
+            {
+                return BadRequest(new { message = ex.Message }); // Could be 404 if not found during update check
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Forbid(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, new { message = "An error occurred while updating the employee.", details = ex.Message });
+            }
+        }
 
         /// <summary>
         /// Deletes an employee by their system-generated ID.
@@ -318,6 +351,76 @@ namespace VmsApi.Controllers
             catch (Exception ex)
             {
                 return StatusCode(StatusCodes.Status500InternalServerError, new { message = "An error occurred while setting employee department assignments.", details = ex.Message });
+            }
+        }
+
+        [HttpPut("{employeeId}/resetpasswordbyfaciltyappadmin")]
+        [Authorize(Policy = "RequireFacilityAppAdminRole")]
+        [Authorize(Policy = "CanManageFacilityData")]
+        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> ResetEmployeePasswordByFacilityAppAdmin(int employeeId, [FromBody] EmployeeResetPasswordDto employeeResetPasswordDto)
+        {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
+            try
+            {
+                await _employeeManagementService.ResetEmployeePasswordAsync(employeeId, employeeResetPasswordDto);
+                return Ok(new { message = "Employee details updated." });
+                //return NoContent();
+            }
+            catch (ApplicationException ex)
+            {
+                return BadRequest(new { message = ex.Message }); // Could be 404 if not found during update check
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Forbid(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, new { message = "An error occurred while updating the employee.", details = ex.Message });
+            }
+        }
+
+        [HttpPut("{employeeId}/resetpasswordbysuperadmin")]
+        [Authorize(Policy = "RequireSuperAdminRole")]
+        [Authorize(Policy = "CanManageUsersAndRoles")]
+        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> ResetEmployeePasswordBySuperAdmin(int employeeId, [FromBody] EmployeeResetPasswordDto employeeResetPasswordDto)
+        {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
+            try
+            {
+                await _employeeManagementService.ResetEmployeePasswordAsync(employeeId, employeeResetPasswordDto);
+                return Ok(new { message = "Employee details updated." });
+                //return NoContent();
+            }
+            catch (ApplicationException ex)
+            {
+                return BadRequest(new { message = ex.Message }); // Could be 404 if not found during update check
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Forbid(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, new { message = "An error occurred while updating the employee.", details = ex.Message });
             }
         }
 

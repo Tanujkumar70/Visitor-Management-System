@@ -94,6 +94,28 @@ namespace Vms.Models.DTO
         public List<EmployeeDepartmentAssignmentItemDto> DepartmentAssignments { get; set; }
         public List<int> RoleIds { get; set; } // List of Role IDs to assign
     }
+    public class EmployeeUpdatePasswordDto
+    {
+        [Required(ErrorMessage = "Employee ID is required.")]
+        [StringLength(10, ErrorMessage = "Employee ID cannot exceed 10 characters.")]
+        public string EmployeeId { get; set; }        
+
+        [StringLength(50, MinimumLength = 8, ErrorMessage = "Password must be between 8 and 50 characters.")]
+        public string ExistingPassword { get; set; } // Optional for update, only hash if provided
+
+        [StringLength(50, MinimumLength = 8, ErrorMessage = "Password must be between 8 and 50 characters.")]
+        public string NewPassword { get; set; } // Optional for update, only hash if provided
+    }
+
+    public class EmployeeResetPasswordDto
+    {
+        [Required(ErrorMessage = "Employee ID is required.")]
+        [StringLength(10, ErrorMessage = "Employee ID cannot exceed 10 characters.")]
+        public string EmployeeId { get; set; }
+
+        [StringLength(50, MinimumLength = 8, ErrorMessage = "Password must be between 8 and 50 characters.")]
+        public string NewPassword { get; set; } // Optional for update, only hash if provided
+    }
 
     /// <summary>
     /// DTO for assigning an employee to a department.
