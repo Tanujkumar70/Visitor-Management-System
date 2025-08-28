@@ -98,7 +98,7 @@ namespace Vms.Models.DTO
     {
         [Required(ErrorMessage = "Employee ID is required.")]
         [StringLength(10, ErrorMessage = "Employee ID cannot exceed 10 characters.")]
-        public string EmployeeId { get; set; }        
+        public string? EmployeeId { get; set; }        
 
         [StringLength(50, MinimumLength = 8, ErrorMessage = "Password must be between 8 and 50 characters.")]
         public string ExistingPassword { get; set; } // Optional for update, only hash if provided
