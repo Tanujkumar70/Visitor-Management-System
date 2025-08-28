@@ -294,7 +294,9 @@ namespace VmsUi.Services
         {
             var requestBody = new { userName, oldPassword, newPassword };
 
-            var response = await _httpClient.PutAsJsonAsync("Auth/changepassword", requestBody);
+            var apiUrl = "Auth/changepassword";
+
+            var response = await _httpClient.PutAsJsonAsync(apiUrl, requestBody);
             response.EnsureSuccessStatusCode();
 
             return response.IsSuccessStatusCode;

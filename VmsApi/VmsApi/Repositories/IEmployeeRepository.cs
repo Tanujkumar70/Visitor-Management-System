@@ -1102,23 +1102,7 @@ namespace VmsApi.Repositories
             }
         }
 
-        public async Task<bool> UpdatePasswordAsync(int systemGeneratedEmployeeId, string newPassword)
-        {
-            using (var connection = CreateConnection())
-            {
-                var sql = @"UPDATE EMPLOYEE 
-                    SET PASSWORDHASH = :NewPassword 
-                    WHERE SYSTEMGENERATEDEMPLOYEEID = :EmployeeId";
-
-                var rowsAffected = await connection.ExecuteAsync(sql, new
-                {
-                    NewPassword = newPassword,  // ⚠️ ideally hash before saving
-                    EmployeeId = systemGeneratedEmployeeId
-                });
-
-                return rowsAffected > 0;
-            }
-        }
+       
 
     }
 }
