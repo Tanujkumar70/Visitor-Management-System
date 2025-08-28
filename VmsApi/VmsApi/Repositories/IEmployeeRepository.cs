@@ -49,8 +49,6 @@ namespace VmsApi.Repositories
         Task UpdateEmployeeDepartmentAsync(EmployeeDepartment employeeDepartment, IDbTransaction transaction = null);
         Task DeleteEmployeeDepartmentAsync(int employeeId, int departmentId, IDbTransaction transaction = null);
         Task SetEmployeeDepartmentsAsync(int employeeId, IEnumerable<EmployeeDepartment> departmentAssignments, IDbTransaction transaction = null);
-
-        Task<bool> UpdatePasswordAsync(int systemGeneratedEmployeeId, string newPassword);
     }
 
     public class EmployeeRepository : IEmployeeRepository

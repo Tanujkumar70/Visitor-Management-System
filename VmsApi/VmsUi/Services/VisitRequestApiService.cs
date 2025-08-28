@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Vms.Helper;
 using Vms.Models;
 using Vms.Models.DTO;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace VmsUi.Services
 {
@@ -290,16 +291,16 @@ namespace VmsUi.Services
         }
 
 
-        public async Task<bool> ChangePasswordAsync(string userName, string oldPassword, string newPassword)
+        public async Task<ApiMessageResponseDto> ChangePasswordAsync(EmployeeUpdatePasswordDto employeeUpdatePasswordDto)
         {
-            var requestBody = new { userName, oldPassword, newPassword };
+            AddAuthorizationHeader();
+            var jsonContent = new StringContent(
+                 JsonSerializer.Serialize(employeeUpdatePasswordDto, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }),
+                 Encoding.UTF8,
+                 "application/json"
+             );
 
-            var apiUrl = "Auth/changepassword";
-
-            var response = await _httpClient.PutAsJsonAsync(apiUrl, requestBody);
-            response.EnsureSuccessStatusCode();
-
-            return response.IsSuccessStatusCode;
+            return await PutAsync<ApiMessageResponseDto>("/Employees/" + employeeUpdatePasswordDto.EmployeeId + "/updatepassword", jsonContent);
         }
 
     }

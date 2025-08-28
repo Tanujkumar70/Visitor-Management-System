@@ -105,6 +105,9 @@ namespace Vms.Models.DTO
 
         [StringLength(50, MinimumLength = 8, ErrorMessage = "Password must be between 8 and 50 characters.")]
         public string NewPassword { get; set; } // Optional for update, only hash if provided
+
+        [StringLength(50, MinimumLength = 8, ErrorMessage = "Password must be between 8 and 50 characters.")]
+        public string ConfirmPassword { get; set; }
     }
 
     public class EmployeeResetPasswordDto

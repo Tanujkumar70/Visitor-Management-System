@@ -3,15 +3,16 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Newtonsoft.Json.Linq;
+using NToastNotify;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Vms.Helper;
 using Vms.Models.DTO;
-using VmsUi.Services;
 using VmsUi.Filters;
-using Vms.Models.ViewModels;
+using VmsUi.Services;
 
 
 namespace VmsUi.Controllers
@@ -20,10 +21,12 @@ namespace VmsUi.Controllers
     public class AccountController : Controller
     {
         private readonly VisitRequestApiService _visitRequestApiService;
+        private readonly IToastNotification _toastNotification;
 
-        public AccountController(VisitRequestApiService visitRequestApiService)
+        public AccountController(VisitRequestApiService visitRequestApiService , IToastNotification toastNotification)
         {
             _visitRequestApiService = visitRequestApiService;
+            _toastNotification = toastNotification;
         }
 
         // ✅ Login page - allow anonymous access
@@ -131,26 +134,42 @@ namespace VmsUi.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> ChangePassword(ChangePasswordViewModel model)
+        public async Task<IActionResult> ChangePassword(EmployeeUpdatePasswordDto employeeUpdatePasswordDto)
         {
-            if (!ModelState.IsValid)
-                return View(model);
-
-            var userName = User.Identity.Name;
-
-            // TODO: validate old password from DB, then update with new password
-            var isPasswordChanged = await _visitRequestApiService.ChangePasswordAsync(userName, model.OldPassword, model.NewPassword);
-
-            if (isPasswordChanged)
+            try
             {
-                TempData["SuccessMessage"] = "Password changed successfully.";
+                if (employeeUpdatePasswordDto.ConfirmPassword != employeeUpdatePasswordDto.NewPassword)
+                {
+                    ModelState.AddModelError("NewPassMatch", "New Password not match with confirm password.");
+                }
+
+                if (!ModelState.IsValid)
+                    return View(employeeUpdatePasswordDto);
+
+
+                var userJson = HttpContext.Session.GetString(ConstVariable.userInfo);
+                if (!string.IsNullOrEmpty(userJson))
+                {
+                    var userObj = System.Text.Json.JsonSerializer.Deserialize<LoginResponse>(userJson);
+                    employeeUpdatePasswordDto.EmployeeId = userObj.SystemGeneratedEmployeeId.ToString();
+                }
+
+                // TODO: validate old password from DB, then update with new password
+                var res = await _visitRequestApiService.ChangePasswordAsync(employeeUpdatePasswordDto);
+                _toastNotification.AddSuccessToastMessage(res.Message);
+
+
+                await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                HttpContext.Session.Clear();
+
+                return RedirectToAction("Index", "Account");
+            }
+            catch (ApiException)
+            {
+                _toastNotification.AddErrorToastMessage("Failed to load visit request details. Please try again.");
                 return RedirectToAction("Index", "Dashboard");
-            }
-            else
-            {
-                ModelState.AddModelError("", "Old password is incorrect.");
-                return View(model);
-            }
+            }  
+
         }
 
     }
