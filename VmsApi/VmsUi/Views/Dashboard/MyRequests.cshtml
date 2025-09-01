@@ -24,10 +24,16 @@
                     <td>@request.DateOfVisit.ToString("dd/MM/yyyy")</td>
                     <td>@request.CurrentStatus</td>
                     <td>
-                        <a href="@Url.Action("ViewRequestDetails", "VisitRequest", new { id = request.RequestId, source = "myrequest" })"
+                        <a href="@Url.Action("ViewRequestDetails", "VisitRequest", new { id = request.EncRequestId, source = "myrequest" })"
                            class="btn btn-primary btn-sm">
                             View Details
                         </a>
+
+                        <button type="button"
+                                class="btn btn-secondary btn-sm"
+                                onclick="window.open('@Url.Action("PrintRequestDetails", "VisitRequest", new { id = request.EncRequestId })', '_blank')">
+                            Print
+                        </button>
 
                     </td>
 
@@ -140,6 +146,20 @@
                     }
                 });
             });
+          
+        $(document).on("click", ".print-btn", function () {
+            var url = $(this).data("url");
+
+            // Open in new window
+            var printWindow = window.open(url, "_blank");
+
+            // When page loads, trigger print
+            printWindow.onload = function () {
+                printWindow.focus();
+                printWindow.print();
+            };
+        });
+
         });
     </script>
 }

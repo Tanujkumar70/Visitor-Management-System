@@ -21,6 +21,10 @@ namespace VmsApi.Repositories
         Task<IEnumerable<VisitRequest>> GetVisitRequestsByStatusAndFacilityAsync(string status, int facilityId);
         Task<IEnumerable<VisitRequest>> GetVisitRequestsByStatusAsync(string status); // For Security Desk
         Task<IEnumerable<VisitRequest>> GetOwnVisitRequestsAsync(int requestingEmployeeId);
+
+
+
+
     }
 
     public class VisitRequestRepository : IVisitRequestRepository
@@ -766,6 +770,10 @@ namespace VmsApi.Repositories
                 );
                 return visitRequestDictionary.Values;
             }
-        }        
+        }
+
+       
+        
+
     }
 }

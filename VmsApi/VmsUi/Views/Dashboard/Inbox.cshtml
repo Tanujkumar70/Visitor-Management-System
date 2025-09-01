@@ -9,7 +9,7 @@
             <tr>
                
                 <th>Purpose</th>
-                <th>Date</th>
+                <th>Date of Visit </th>
                 <th>Status</th>
                 <th>Action</th>
             </tr>
@@ -23,7 +23,7 @@
                     <td>@request.DateOfVisit.ToString("dd/MM/yyyy")</td>
                     <td>@request.CurrentStatus</td>
                     <td>
-                        <a href="@Url.Action("ViewRequestDetails", "VisitRequest", new { id = request.RequestId, source = "inbox" })"
+                        <a href="@Url.Action("ViewRequestDetails", "VisitRequest", new { id = request.EncRequestId, source = "inbox" })"
                            class="btn btn-primary btn-sm">
                             View Details
                         </a>

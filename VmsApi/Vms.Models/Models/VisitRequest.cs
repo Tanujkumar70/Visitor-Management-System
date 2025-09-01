@@ -31,6 +31,8 @@ namespace Vms.Models
         public EscortAssignment EscortAssignment { get; set; }
         public VehicleDetails VehicleDetails { get; set; }
         public List<ApprovalHistory> ApprovalHistory { get; set; } = new List<ApprovalHistory>();
+   
+
     }
 
 }

@@ -21,6 +21,7 @@ namespace Vms.Models.DTO
         public string Nationality { get; set; }
         public string ContactNumber { get; set; }
         public string? EmailAddress { get; set; }
+
         //public string Photo { get; set; } // Base64 string or URL
         public bool IsIDProofProvided { get; set; }
         public string? IDCardType { get; set; }
@@ -36,6 +37,8 @@ namespace Vms.Models.DTO
     /// </summary>
     public class VisitorDetailsDto : VisitorInputDto
     {
-        public int VisitorId { get; set; }       
+        public int VisitorId { get; set; }
+        public string? VisitorPhotoUrl { get; set; }
+
     }
 }

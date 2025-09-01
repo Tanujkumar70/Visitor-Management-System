@@ -4,6 +4,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Vms.Helper;
 
 namespace Vms.Models.DTO
 {
@@ -36,6 +37,7 @@ namespace Vms.Models.DTO
         // If optional, it can be null.
         public EscortAssignmentInputDto EscortAssignment { get; set; }
 
+        
         // Vehicle details might be optional on creation.
         public VehicleDetailsDto? VehicleDetails { get; set; } // Reusable for input/output if structure is same
     }
@@ -78,6 +80,18 @@ namespace Vms.Models.DTO
         public EscortAssignmentDetailsDto EscortAssignment { get; set; }
         public VehicleDetailsDto VehicleDetails { get; set; } // Reusable for input/output
         public List<ApprovalHistoryDto> ApprovalHistory { get; set; } = new List<ApprovalHistoryDto>();
+
+        public string EncRequestId { get { 
+                return EncryptionUtility.Encrypt(RequestId.ToString());
+            } }
+
+        //public string DecRequestId
+        //{
+        //    get
+        //    {
+        //        return EncryptionUtility.Decrypt(EncRequestId);
+        //    }
+        //}
     }
 
     /// <summary>
@@ -94,5 +108,13 @@ namespace Vms.Models.DTO
         // For summaries, you might want a simpler visitor list or just a count
         public List<VisitorDetailsDto> Visitors { get; set; } = new List<VisitorDetailsDto>();
         public VehicleDetailsDto VehicleDetails { get; set; }
+
+        public string EncRequestId
+        {
+            get
+            {
+                return EncryptionUtility.Encrypt(RequestId.ToString());
+            }
+        }
     }
 }

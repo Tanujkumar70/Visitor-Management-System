@@ -79,12 +79,14 @@ namespace VmsUi.Controllers
                 {
                     ViewBag.Facilities = await _visitRequestApiService.GetFacilitiesAsync();
                     return View(requestDto);
-                }                
+                }
 
-                
+
 
                 // ---------------- FILE UPLOAD HANDLING ----------------
-                string uploadsRoot = Path.Combine(Directory.GetCurrentDirectory(), "Uploads");
+                // ---- Root inside wwwroot ----
+                string uploadsRoot = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads");
+
 
                 // Get employee name from session
                 string empsysgenid = "0";
@@ -183,6 +185,8 @@ namespace VmsUi.Controllers
                 // ---------------- END FILE UPLOAD HANDLING ----------------
 
                 // Call API to save the visit request
+              
+
 
                 var request = await _visitRequestApiService.CreateVisitRequestAsync(requestDto);
 
@@ -209,12 +213,14 @@ namespace VmsUi.Controllers
             }
         }
         [HttpGet]
-        public async Task<IActionResult> ViewRequestDetails(int id, string source)
+        public async Task<IActionResult> ViewRequestDetails(string id, string source)
         {
             try
             {
-                // Call the API service to get visit request details
-                var requestDetails = await _visitRequestApiService.GetVisitRequestDetailsAsync(id);
+                var res = EncryptionUtility.Decrypt(id);
+
+                // Call the API service to get visit request details "/Uploads/1_VisitRequest_20250820_145529/Visitor_mayank_ID_20250820_145529.pdf"
+                var requestDetails = await _visitRequestApiService.GetVisitRequestDetailsAsync(int.Parse(res));
 
                 if (requestDetails == null)
                 {
@@ -235,13 +241,14 @@ namespace VmsUi.Controllers
         }
         [HttpPost]
         [Authorize] // make sure only logged-in users can hit this
-        public async Task<IActionResult> ProcessRequest(int id, int visitorId, string actionType, string comments)
+        public async Task<IActionResult> ProcessRequest(string id, int visitorId, string actionType, string comments)
         {
             try
             {
+                var re = EncryptionUtility.Decrypt(id);
                 var dto = new ApprovalActionDto
                 {
-                    RequestId = id,
+                    RequestId =int.Parse(re),
                     Comments = comments,
                 };
 
@@ -329,7 +336,7 @@ namespace VmsUi.Controllers
                 _toastNotification.AddErrorToastMessage($"Failed to {actionType} request: {ex.Message}");
             }
 
-            return RedirectToAction("Inbox");
+            return RedirectToAction("Inbox", "Dashboard");
         }
 
         [HttpPost]
@@ -342,7 +349,9 @@ namespace VmsUi.Controllers
                 var bytes = Convert.FromBase64String(base64Data);
 
                 // ---- Root outside wwwroot ----
-                string uploadsRoot = Path.Combine(Directory.GetCurrentDirectory(), "Uploads");
+                // ---- Root inside wwwroot ----
+                string uploadsRoot = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads");
+
 
                 // ✅ Get logged-in employee from session
                 string empsysgenid = "0";
@@ -384,7 +393,33 @@ namespace VmsUi.Controllers
             }
         }
 
+        [HttpGet]
+        public async Task<IActionResult> PrintRequestDetails(string id)
+        {
+            try
+            {
+                var decryptedId = EncryptionUtility.Decrypt(id);
 
+                var requestDetails = await _visitRequestApiService.GetVisitRequestDetailsAsync(int.Parse(decryptedId));
+
+                if (requestDetails == null)
+                {
+                    _toastNotification.AddErrorToastMessage("Request not found.");
+                    return RedirectToAction("Index", "Dashboard");
+                }
+
+                // This will render Views/VisitRequest/PrintRequestDetails.cshtml
+                return View("PrintRequestDetails", requestDetails);
+            }
+            catch (Exception ex)
+            {
+                _toastNotification.AddErrorToastMessage("Failed to load printable request details: " + ex.Message);
+                return RedirectToAction("Index", "Dashboard");
+            }
+        }
+
+
+        
 
 
 

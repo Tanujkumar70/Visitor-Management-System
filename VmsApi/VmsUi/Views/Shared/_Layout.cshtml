@@ -11,12 +11,16 @@
           rel="stylesheet">
     <link href="~/css/sb-admin-2.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/css/toastr.min.css" />
+    <link rel="stylesheet" href="~/css/print.css" media="print" />
+
 </head>
 <body id="page-top">
+
+
     <div id="wrapper">
         <ul class="navbar-nav bg-gradient-primary sidebar sidebar-dark accordion" id="accordionSidebar">
             <a class="sidebar-brand d-flex align-items-center justify-content-center" asp-controller="Dashboard" asp-action="Index">
-                <div class="sidebar-brand-text mx-3">Visitor Management System</div>
+                <div class="sidebar-brand-text mx-3">VMS</div>
             </a>
             <hr class="sidebar-divider my-0">
             <li class="nav-item">
@@ -38,6 +42,13 @@
                     <span>My Requests</span>
                 </a>
             </li>
+            <li class="nav-item">
+                <a class="nav-link" asp-controller="VisitRequest" asp-action="Report">
+                    <i class="fas fa-fw fa-file-alt"></i>
+                    <span>Reports</span>
+                </a>
+            </li>
+
             @using System.Security.Claims
             @{
                 var role = User.FindFirstValue(ClaimTypes.Role); // gets the first role
@@ -48,7 +59,8 @@
             {
                 <li class="nav-item">
                     <a class="nav-link" href="@Url.Action("Inbox", "Dashboard")">
-                        <i class="bi bi-inbox"></i> Inbox
+                        <i class="fas fa-fw fa-list"></i>
+                        <span>Inbox</span>
                     </a>
                 </li>
             }
@@ -62,6 +74,11 @@
             <div id="content">
                 <nav class="navbar navbar-expand navbar-light bg-white topbar mb-4 static-top shadow">
                     <button id="sidebarToggleTop" class="btn btn-link d-md-none rounded-circle mr-3"><i class="fa fa-bars"></i></button>
+                    <div class="flex-grow-1 d-flex justify-content-center">
+                        <h2 class="text-dark font-weight-bold mb-0" style="font-size: 30px;">
+                            Visitor Management System
+                        </h2>
+                    </div>
                     <ul class="navbar-nav ml-auto">
                         <li class="nav-item dropdown no-arrow">
                             <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">

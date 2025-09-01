@@ -295,6 +295,7 @@ namespace VmsApi.Services
                     Nationality = v.Nationality,
                     ContactNumber = v.ContactNumber,
                     EmailAddress = v.EmailAddress,
+                    VisitorPhotoUrl = v.Photo,
                     //Photo = v.Photo,
                     IsIDProofProvided = v.IsIdProofProvided,
                     IDCardType = v.IdCardType,
@@ -1198,6 +1199,9 @@ namespace VmsApi.Services
             return MapToVisitRequestSummaryDto(requests);
         }
 
+        
+
+
         public async Task<IEnumerable<ApprovalHistoryDto>> GetApprovalHistoryForRequestAsync(int requestId)
         {
             var historyModels = await _approvalHistoryRepository.GetApprovalHistoryForRequestAsync(requestId);
@@ -1270,6 +1274,7 @@ namespace VmsApi.Services
                 } : null
             });
         }
+
     }
 
 }

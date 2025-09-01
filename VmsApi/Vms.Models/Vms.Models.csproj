@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Enum\Vms.Enum.csproj" />
+    <ProjectReference Include="..\Helper\Vms.Helper.csproj" />
   </ItemGroup>
 
 </Project>

@@ -18,3 +18,11 @@
 /VmsApi/VmsApi.slnLaunch.user
 /VmsApi/VmsUi/Uploads
 /VmsApi/VmsApi/logs
+/VmsApi/Enum/bin/Release/net8.0
+/VmsApi/Helper/bin/Release/net8.0
+/VmsApi/Vms.Models/bin/Release/net8.0
+/VmsApi/VmsApi/appsettings.json
+/VmsApi/VmsUi/bin/Release/net8.0
+/VmsApi/VmsUi/Properties/PublishProfiles
+/VmsApi/VmsUi/Properties/launchSettings.json
+/VmsApi/VmsUi/wwwroot/Uploads

@@ -1,0 +1,62 @@
+﻿@model IEnumerable<Vms.Models.DTO.VisitRequestDetailsDto>
+
+<h2>Visit Request Report</h2>
+
+<!-- Date Filter Form -->
+<form method="get" asp-action="Report" asp-controller="VisitRequest" class="row g-3 mb-4">
+    <div class="col-md-3">
+        <label for="startDate" class="form-label">Start Date</label>
+        <input type="date" class="form-control" id="startDate" name="startDate" value="@ViewBag.StartDate" />
+    </div>
+    <div class="col-md-3">
+        <label for="endDate" class="form-label">End Date</label>
+        <input type="date" class="form-control" id="endDate" name="endDate" value="@ViewBag.EndDate" />
+    </div>
+    <div class="col-md-3 d-flex align-items-end">
+        <button type="submit" class="btn btn-primary">Filter</button>
+    </div>
+</form>
+
+<table class="table table-bordered table-striped">
+    <thead>
+        <tr>
+            <th>Facility</th>
+            <th>Place Of Visit</th>
+            <th>Date of Visit</th>
+            <th>Status</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (Model != null && Model.Any())
+        {
+            foreach (var request in Model)
+            {
+                <tr>
+                    <td>@request.TargetFacility?.FacilityName</td>
+                    <td>@request.PurposeOfVisit</td>
+                    <td>@request.DateOfVisit.ToString("dd/MM/yyyy")</td>
+                    <td>@request.CurrentStatus</td>
+                    <td>
+                        <a href="@Url.Action("ViewRequestDetails", "VisitRequest", new { id = request.EncRequestId, source = "report" })"
+                           class="btn btn-primary btn-sm">
+                            View Details
+                        </a>
+
+                        <button type="button"
+                                class="btn btn-secondary btn-sm"
+                                onclick="window.open('@Url.Action("PrintRequestDetails", "VisitRequest", new { id = request.EncRequestId })', '_blank')">
+                            Print
+                        </button>
+                    </td>
+                </tr>
+            }
+        }
+        else
+        {
+            <tr>
+                <td colspan="5" class="text-center">No requests found.</td>
+            </tr>
+        }
+    </tbody>
+</table>

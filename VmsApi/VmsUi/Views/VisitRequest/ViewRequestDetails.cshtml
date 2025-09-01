@@ -1,5 +1,8 @@
 ﻿@model Vms.Models.DTO.VisitRequestDetailsDto
 
+
+ 
+
 <div class="card shadow mb-4">
     <div class="card-header py-3">
         <h6 class="m-0 font-weight-bold text-primary">Visit Request Details</h6>
@@ -16,7 +19,7 @@
                 </div>
                 <div class="col-md-3">
                     <div class="form-group">
-                        <label>Date</label>
+                        <label>Date of Visit</label>
                         <input type="text" class="form-control" value="@Model.DateOfVisit.ToString("dd/MM/yyyy")" readonly />
                     </div>
                 </div>
@@ -134,6 +137,8 @@
                         </div>
 
                         <!-- Line 2: Contact, ID Proof, Address -->
+
+
                         <div class="col-md-3 mt-2">
                             <div class="form-group">
                                 <label>Contact</label>
@@ -311,11 +316,12 @@
                 <div class="alert alert-info">No approval history found for this request.</div>
             }
 
+          
         @if (ViewBag.Source == "inbox")
         {
             <div class="mt-4">
                 <form asp-action="ProcessRequest" asp-controller="VisitRequest" method="post">
-                    <input type="hidden" name="id" value="@Model.RequestId" />
+                    <input type="hidden" name="id" value="@Model.EncRequestId" />
                     <input type="hidden" name="visitorId" value="@Model.Visitors.FirstOrDefault()?.VisitorId" />
 
                     <!-- Single comments input -->
