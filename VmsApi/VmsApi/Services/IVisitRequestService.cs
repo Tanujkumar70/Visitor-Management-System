@@ -1154,7 +1154,8 @@ namespace VmsApi.Services
             {
                 throw new ApplicationException("Employee is not found.");
             }
-            var requests = await _visitRequestRepository.GetVisitRequestsByStatusAndDepartmentAsync(EnumVisitRequestStatus.Pending_HOD_Approval.GetDescription(), deparmentid, hod.FacilityId);
+            //var requests = await _visitRequestRepository.GetVisitRequestsByStatusAndDepartmentAsync(EnumVisitRequestStatus.Pending_HOD_Approval.GetDescription(), deparmentid, hod.FacilityId);
+            var requests = await _visitRequestRepository.GetVisitRequestsByStatusAndDepartmentAsync(EnumVisitRequestStatus.Pending_HOD_Approval.GetDescription(), deparmentid);
             return MapToVisitRequestSummaryDto(requests);
         }
 
@@ -1274,6 +1275,14 @@ namespace VmsApi.Services
                 } : null
             });
         }
+
+        public async Task<IEnumerable<VisitRequestSummaryDto>> GetReportRequestsAsync(int employeeSystemGeneratedId, DateTime fromDate, DateTime toDate)
+        {
+            var requests = await _visitRequestRepository.GetReportRequestsAsync(employeeSystemGeneratedId, fromDate, toDate);
+            return MapToVisitRequestSummaryDto(requests);
+        }
+
+
 
     }
 

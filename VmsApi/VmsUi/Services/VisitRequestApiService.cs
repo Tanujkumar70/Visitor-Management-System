@@ -303,7 +303,15 @@ namespace VmsUi.Services
             return await PutAsync<ApiMessageResponseDto>("/Employees/" + employeeUpdatePasswordDto.EmployeeId + "/updatepassword", jsonContent);
         }
 
-        
+
+        public async Task<List<VisitRequestDetailsDto>> GetReportRequestsAsync(DateTime? fromDate, DateTime? toDate)
+        {
+            AddAuthorizationHeader();
+            var url = $"VisitRequests/Report?fromDate={fromDate:yyyy-MM-dd}&toDate={toDate:yyyy-MM-dd}";
+            return await GetAsync<List<VisitRequestDetailsDto>>(url);
+        }
+
+
 
 
 

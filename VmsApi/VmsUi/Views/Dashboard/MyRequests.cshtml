@@ -5,7 +5,7 @@
 <table class="table table-bordered table-striped">
     <thead>
         <tr>
-            
+            <th>Sr. No.</th>
             <th>Facility</th>
             <th>Place Of Visit</th>
             <th>Date of Visit</th>
@@ -15,10 +15,11 @@
     <tbody>
         @if (Model != null && Model.Any())
         {
+            int serial = 1;
             foreach (var request in Model)
             {
                 <tr>
-                   
+                    <td>@serial</td>
                     <td>@request.TargetFacility?.FacilityName</td>
                     <td>@request.PurposeOfVisit</td>
                     <td>@request.DateOfVisit.ToString("dd/MM/yyyy")</td>
@@ -42,6 +43,7 @@
 
 
                 </tr>
+                serial++;
             }
         }
         else
