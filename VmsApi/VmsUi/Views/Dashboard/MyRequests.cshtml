@@ -6,6 +6,7 @@
     <thead>
         <tr>
             <th>Sr. No.</th>
+            <th>Application Date</th>
             <th>Facility</th>
             <th>Place Of Visit</th>
             <th>Date of Visit</th>
@@ -20,6 +21,9 @@
             {
                 <tr>
                     <td>@serial</td>
+                    <td>
+                        @request.ApplicationDate.ToString("dd/MM/yyyy")
+                    </td>             
                     <td>@request.TargetFacility?.FacilityName</td>
                     <td>@request.PurposeOfVisit</td>
                     <td>@request.DateOfVisit.ToString("dd/MM/yyyy")</td>

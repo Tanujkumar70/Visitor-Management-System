@@ -80,19 +80,21 @@ namespace VmsUi.Controllers
 
         public async Task<IActionResult> Report(DateTime? startDate, DateTime? endDate)
         {
-            var userJson = HttpContext.Session.GetString(ConstVariable.userInfo);
-            if (string.IsNullOrEmpty(userJson))
+            if (!startDate.HasValue || !endDate.HasValue)
             {
-                return RedirectToAction("Login", "Account");
+                ViewBag.StartDate = startDate?.ToString("yyyy-MM-dd");
+                ViewBag.EndDate = endDate?.ToString("yyyy-MM-dd");
+                return View(Enumerable.Empty<VisitRequestDetailsDto>());
             }
+
+            var requests = await _visitRequestApiService.GetReportRequestsAsync(startDate, endDate);
 
             ViewBag.StartDate = startDate?.ToString("yyyy-MM-dd");
             ViewBag.EndDate = endDate?.ToString("yyyy-MM-dd");
 
-            var requests = await _visitRequestApiService.GetReportRequestsAsync(startDate, endDate);
-
             return View(requests);
         }
+
 
 
     }

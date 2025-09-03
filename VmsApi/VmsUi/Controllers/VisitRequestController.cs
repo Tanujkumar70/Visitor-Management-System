@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using NToastNotify;
 using System.IO;
 using System.Security.Claims;
+using System.Web;
 using Vms.Enum;
 using Vms.Helper;
 using Vms.Models;
@@ -217,7 +218,7 @@ namespace VmsUi.Controllers
         {
             try
             {
-                var res = EncryptionUtility.Decrypt(id);
+                var res = EncryptionUtility.Decrypt(HttpUtility.UrlDecode(id));
 
                 // Call the API service to get visit request details "/Uploads/1_VisitRequest_20250820_145529/Visitor_mayank_ID_20250820_145529.pdf"
                 var requestDetails = await _visitRequestApiService.GetVisitRequestDetailsAsync(int.Parse(res));
@@ -245,7 +246,8 @@ namespace VmsUi.Controllers
         {
             try
             {
-                var re = EncryptionUtility.Decrypt(id);
+
+                var re = EncryptionUtility.Decrypt(HttpUtility.UrlDecode(id));
                 var dto = new ApprovalActionDto
                 {
                     RequestId =int.Parse(re),
@@ -348,7 +350,7 @@ namespace VmsUi.Controllers
                 var base64Data = dto.PhotoBase64.Split(',')[1];
                 var bytes = Convert.FromBase64String(base64Data);
 
-                // ---- Root outside wwwroot ----
+             
                 // ---- Root inside wwwroot ----
                 string uploadsRoot = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads");
 

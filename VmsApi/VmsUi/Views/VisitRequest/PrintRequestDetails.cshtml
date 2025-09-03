@@ -132,12 +132,17 @@
         <div>
             @if (Model.Visitors?.Any() == true)
             {
-                var firstVisitor = Model.Visitors.First();
+                var firstVisitor = Model.Visitors.FirstOrDefault(n => n.IsIDProofProvided == true);
                 if (!string.IsNullOrEmpty(firstVisitor.VisitorPhotoUrl))
                 {
-                    <img src="@firstVisitor.VisitorPhotoUrl" alt="Visitor Photo" class="visitor-photo" />
+                    <img src="@Url.Content(firstVisitor.VisitorPhotoUrl)"
+                         alt="Visitor Photo"
+                         class="visitor-photo"
+                         onerror="this.style.display='none'" />
                 }
             }
+
+
         </div>
     </div>
 

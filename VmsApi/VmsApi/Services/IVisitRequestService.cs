@@ -1241,6 +1241,7 @@ namespace VmsApi.Services
                 TimeOfVisitStart = vr.TimeOfVisitStart,
                 TimeOfVisitEnd = vr.TimeOfVisitEnd,
                 CurrentStatus = vr.CurrentStatus,
+                ApplicationDate = vr.ApplicationDate,
                 RequestingEmployee = vr.RequestingEmployee != null ? new EmployeeDetailsDto
                 {
                     SystemGeneratedEmployeeId = vr.RequestingEmployee.SystemGeneratedEmployeeId,
