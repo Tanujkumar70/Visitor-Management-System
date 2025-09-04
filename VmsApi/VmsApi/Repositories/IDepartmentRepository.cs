@@ -71,12 +71,11 @@ namespace VmsApi.Repositories
         public async Task<IEnumerable<Department>> GetAllDepartmentsAsync(IDbTransaction transaction = null)
         {
             var sql = @"
-                SELECT
-                    d.DEPARTMENTID AS DepartmentId,
-                    d.DEPARTMENTNAME AS DepartmentName                    
-                FROM DEPARTMENT d                
-                WHERE d.DEPARTMENTID = :DepartmentId ORDER BY d.DEPARTMENTNAME";            
-
+    SELECT
+        d.DEPARTMENTID AS DepartmentId,
+        d.DEPARTMENTNAME AS DepartmentName                    
+    FROM DEPARTMENT d
+    ORDER BY d.DEPARTMENTNAME";
             IDbConnection connection = transaction?.Connection ?? CreateConnection();
             bool wasConnectionOpenedHere = false;
             if (transaction == null && connection.State != ConnectionState.Open)

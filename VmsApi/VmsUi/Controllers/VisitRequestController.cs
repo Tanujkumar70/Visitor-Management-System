@@ -218,7 +218,9 @@ namespace VmsUi.Controllers
         {
             try
             {
-                var res = EncryptionUtility.Decrypt(HttpUtility.UrlDecode(id));
+
+                var res = EncryptionUtility.Decrypt(id);
+
 
                 // Call the API service to get visit request details "/Uploads/1_VisitRequest_20250820_145529/Visitor_mayank_ID_20250820_145529.pdf"
                 var requestDetails = await _visitRequestApiService.GetVisitRequestDetailsAsync(int.Parse(res));
@@ -247,7 +249,7 @@ namespace VmsUi.Controllers
             try
             {
 
-                var re = EncryptionUtility.Decrypt(HttpUtility.UrlDecode(id));
+                var re = EncryptionUtility.Decrypt(id);
                 var dto = new ApprovalActionDto
                 {
                     RequestId =int.Parse(re),
@@ -352,7 +354,7 @@ namespace VmsUi.Controllers
 
              
                 // ---- Root inside wwwroot ----
-                string uploadsRoot = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads");
+                string uploadsRoot = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "VisitorPhoto");
 
 
                 // ✅ Get logged-in employee from session
@@ -381,7 +383,7 @@ namespace VmsUi.Controllers
                 // ✅ Save file physically
                 await System.IO.File.WriteAllBytesAsync(filePath, bytes);
 
-                string relativePath = Path.Combine("\\Uploads", folderName, fileName);
+                string relativePath = Path.Combine("/uploads/VisitorPhoto", folderName, fileName).Replace("\\", "/");
 
                 // ✅ Store relative path in session (per visitor)
                 HttpContext.Session.SetString($"VisitorPhotoPath_{dto.VisitorId}", relativePath);

@@ -694,7 +694,7 @@ namespace VmsApi.Repositories
                 JOIN FACILITY tf ON vr.FACILITYID = tf.FACILITYID
                 LEFT JOIN VISITOR v ON vr.REQUESTID = v.VISITREQUESTID
                 LEFT JOIN VEHICLEDETAILS vd ON vr.REQUESTID = vd.VISITREQUESTID
-                WHERE vr.CURRENTSTATUS = :Status AND vr.FACILITYID = :FacilityId";
+                WHERE vr.CURRENTSTATUS = :Status AND vr.FACILITYID = :FacilityId order by RequestId desc";
 
             using (var connection = CreateConnection())
             {
@@ -750,7 +750,8 @@ namespace VmsApi.Repositories
                 JOIN FACILITY tf ON vr.FACILITYID = tf.FACILITYID
                 LEFT JOIN VISITOR v ON vr.REQUESTID = v.VISITREQUESTID
                 LEFT JOIN VEHICLEDETAILS vd ON vr.REQUESTID = vd.VISITREQUESTID
-                WHERE vr.CURRENTSTATUS = :Status";
+                WHERE vr.CURRENTSTATUS = :Status order by RequestId desc";
+
 
             using (var connection = CreateConnection())
             {

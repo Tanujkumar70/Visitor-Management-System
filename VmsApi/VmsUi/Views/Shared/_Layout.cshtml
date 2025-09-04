@@ -42,6 +42,16 @@
                     <span>My Requests</span>
                 </a>
             </li>
+            @if (User.IsInRole("Facility-based Application Administrator"))
+            {
+                <li class="nav-item">
+                    <a class="nav-link" asp-controller="Employee" asp-action="CreateEmployee">
+                        <i class="fas fa-fw fa-user-plus"></i>
+                        <span>Create Employee</span>
+                    </a>
+                </li>
+            }
+
 
             @using System.Security.Claims
             @{

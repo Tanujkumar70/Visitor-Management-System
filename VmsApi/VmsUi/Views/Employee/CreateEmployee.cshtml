@@ -1,0 +1,136 @@
+﻿@model Vms.Models.DTO.EmployeeCreateDto
+
+@{
+    ViewData["Title"] = "Add Employee";
+
+    var facilities = ViewBag.Facilities as List<Vms.Models.DTO.FacilityDetailsDto> ?? new List<Vms.Models.DTO.FacilityDetailsDto>();
+    var departments = ViewBag.Departments as List<Vms.Models.DTO.DepartmentDetailsDto> ?? new List<Vms.Models.DTO.DepartmentDetailsDto>();
+}
+
+<h2>Add Employee</h2>
+
+<form asp-action="CreateEmployee" asp-controller="Employee" method="post" class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="EmployeeId" class="form-label"></label>
+        <input asp-for="EmployeeId" class="form-control" />
+        <span asp-validation-for="EmployeeId" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Designation" class="form-label"></label>
+        <input asp-for="Designation" class="form-control" />
+        <span asp-validation-for="Designation" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="ContactInformation" class="form-label"></label>
+        <input asp-for="ContactInformation" class="form-control" />
+        <span asp-validation-for="ContactInformation" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="AlternateContactInformation" class="form-label"></label>
+        <input asp-for="AlternateContactInformation" class="form-control" />
+        <span asp-validation-for="AlternateContactInformation" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="FacilityId" class="form-label">Facility</label>
+        <select asp-for="FacilityId" class="form-select" asp-items="@(new SelectList(facilities, "FacilityId", "FacilityName"))">
+            <option value="">-- Select Facility --</option>
+        </select>
+        <span asp-validation-for="FacilityId" class="text-danger"></span>
+    </div>
+
+    <div class="col-12">
+        <h5>Department Assignments</h5>
+
+        <div class="row g-2 mb-2">
+            <div class="col-md-6">
+                <label class="form-label">Select Department</label>
+                <select id="departmentDropdown" class="form-select">
+                    <option value="">-- Select Department --</option>
+                    @foreach (var dept in departments)
+                    {
+                        <option value="@dept.DepartmentId">@dept.DepartmentName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="button" class="btn btn-sm btn-secondary" onclick="addDepartment()">Add</button>
+            </div>
+        </div>
+
+        <table class="table table-bordered mt-2" id="selectedDepartmentsTable">
+            <thead>
+                <tr>
+                    <th>Department</th>
+                    <th>Remove</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Selected departments will appear here -->
+            </tbody>
+        </table>
+
+        <div class="form-check mt-2">
+            @Html.CheckBoxFor(m => m.IsHodForAllDepartments, new { @class = "form-check-input", id = "IsHodForAll" })
+            <label class="form-check-label" for="IsHodForAll">Make Employee HOD for All Departments</label>
+        </div>
+
+    </div>
+
+    <div class="col-12 mt-3">
+        <button type="submit" class="btn btn-primary">Submit</button>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        let deptIndex = 0;
+        const departments = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(departments));
+
+        function addDepartment() {
+            const dropdown = document.getElementById("departmentDropdown");
+            const selectedValue = dropdown.value;
+            const selectedText = dropdown.options[dropdown.selectedIndex].text;
+
+            if (!selectedValue) return;
+
+            // Prevent duplicates
+            if (document.querySelector(`#selectedDepartmentsTable input[value='${selectedValue}']`)) {
+                alert("This department is already added.");
+                return;
+            }
+
+            const tbody = document.querySelector("#selectedDepartmentsTable tbody");
+            const row = document.createElement("tr");
+
+            row.innerHTML = `
+                <td>
+                    ${selectedText}
+                    <input type="hidden" name="DepartmentAssignments[${deptIndex}].DepartmentId" value="${selectedValue}" />
+                </td>
+                <td>
+                    <button type="button" class="btn btn-sm btn-danger" onclick="removeDepartment(this)">Remove</button>
+                </td>
+            `;
+            tbody.appendChild(row);
+            deptIndex++;
+
+            // Reset dropdown
+            dropdown.value = "";
+        }
+
+        function removeDepartment(button) {
+            const row = button.closest("tr");
+            row.remove();
+        }
+    </script>
+}

@@ -57,7 +57,7 @@ namespace VmsUi.Services
             if (!response.IsSuccessStatusCode)
             {
                 var errorContent = await response.Content.ReadAsStringAsync();
-                throw new ApiException(response.StatusCode, errorContent, $"API call failed with status code {response.StatusCode}.");
+                throw new ApiException(response.StatusCode, errorContent, $"API call failed with status code {response.StatusCode}. Error: {errorContent}");
             }
         }
 
@@ -312,8 +312,26 @@ namespace VmsUi.Services
         }
 
 
+        public async Task<EmployeeCreateDto> CreateEmployeeAsync(EmployeeCreateDto requestDto)
+        {
+            AddAuthorizationHeader();
 
+            var jsonContent = new StringContent(
+                JsonSerializer.Serialize(requestDto, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }),
+                Encoding.UTF8,
+                "application/json"
+            );
 
+            return await PostAsync<EmployeeCreateDto>("Employees", jsonContent);
+        }
+
+        public async Task<List<DepartmentDetailsDto>> GetDepartmentsAsync()
+        {
+            AddAuthorizationHeader();
+            return await GetAsync<List<DepartmentDetailsDto>>($"Departments");
+        }
+
+      
 
     }
 }

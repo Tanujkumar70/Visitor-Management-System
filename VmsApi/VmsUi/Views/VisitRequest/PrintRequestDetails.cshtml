@@ -132,8 +132,8 @@
         <div>
             @if (Model.Visitors?.Any() == true)
             {
-                var firstVisitor = Model.Visitors.FirstOrDefault(n => n.IsIDProofProvided == true);
-                if (!string.IsNullOrEmpty(firstVisitor.VisitorPhotoUrl))
+                var firstVisitor = Model.Visitors.FirstOrDefault(n => n.IsIDProofProvided == true && !string.IsNullOrEmpty(n.VisitorPhotoUrl));
+                if (firstVisitor!=null)
                 {
                     <img src="@Url.Content(firstVisitor.VisitorPhotoUrl)"
                          alt="Visitor Photo"

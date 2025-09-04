@@ -167,8 +167,8 @@ namespace VmsApi.Controllers
         /// <param name="employeeDto">The data for the new employee.</param>
         /// <returns>The newly created EmployeeDetailsDto.</returns>
         [HttpPost]
-        [Authorize(Policy = "RequireFacilityAppAdminRole")]
-        [Authorize(Policy = "CanManageFacilityData")]
+    //    [Authorize(Policy = "RequireFacilityAppAdminRole")]
+     //   [Authorize(Policy = "CanManageFacilityData")]
         [ProducesResponseType(typeof(EmployeeDetailsDto), StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
