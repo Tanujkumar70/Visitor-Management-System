@@ -1,8 +1,11 @@
 ﻿using Dapper;
+using Enum;
 using Oracle.ManagedDataAccess.Client;
 using System.Data;
 using System.Xml.Linq;
 using Vms.Models;
+using Vms.Models.DTO;
+using Vms.Enum;
 
 
 namespace VmsApi.Repositories
@@ -12,16 +15,18 @@ namespace VmsApi.Repositories
         // Fetches a visit request by its ID, including related visitors and escort assignment.
         Task<VisitRequest> GetVisitRequestByIdAsync(int requestId);
         // Creates a new visit request within a specified transaction.
-        Task<int> CreateVisitRequestAsync(VisitRequest request, IDbTransaction transaction); 
+        Task<int> CreateVisitRequestAsync(VisitRequest request, IDbTransaction transaction);
         Task UpdateVisitRequestAsync(VisitRequest request, IDbTransaction transaction); // For general updates
         Task UpdateVisitRequestStatusAndLastUpdatedAsync(int requestId, string newStatus, int lastUpdatedByEmployeeId, IDbTransaction transaction);
 
         // Dashboard specific methods
-        Task<IEnumerable<VisitRequest>> GetVisitRequestsByStatusAndDepartmentAsync(string status, int departmentId, int facilityId);
+        Task<IEnumerable<VisitRequest>> GetVisitRequestsByStatusAndDepartmentAsync(string status, int departmentId);
+        Task<IEnumerable<VisitRequest>> GetVisitRequestsByStatusAndDepartmentAndFacilityAsync(string status, int departmentId, int facilityId);
         Task<IEnumerable<VisitRequest>> GetVisitRequestsByStatusAndFacilityAsync(string status, int facilityId);
         Task<IEnumerable<VisitRequest>> GetVisitRequestsByStatusAsync(string status); // For Security Desk
         Task<IEnumerable<VisitRequest>> GetOwnVisitRequestsAsync(int requestingEmployeeId);
 
+        Task<IEnumerable<VisitRequest>> GetReportRequestsAsync(int currentEmployeeId, DateTime fromDate, DateTime toDate);
 
 
 
@@ -59,6 +64,7 @@ namespace VmsApi.Repositories
             vr.REMARKS AS Remarks,
             vr.DEPARTMENTID AS DepartmentId,
             vr.PLACEOFVISIT AS PlaceOfVisit,
+            vr.APPLICATIONDATE AS ApplicationDate,
 
 
             -- Requesting Employee (re) - Aliases prefixed with RE_
@@ -220,7 +226,7 @@ namespace VmsApi.Repositories
                                 Designation = reDynamic.RE_DESIGNATION,
                                 ContactInformation = reDynamic.RE_CONTACTINFORMATION,
                                 AlternateContactInformation = reDynamic.RE_ALTCONTACTINFO,
-                                FacilityId = (int)reDynamic.RE_FACILITYID,                               
+                                FacilityId = (int)reDynamic.RE_FACILITYID,
                             };
                         }
 
@@ -280,10 +286,10 @@ namespace VmsApi.Repositories
                                     Designation = aheDynamic.AHE_DESIGNATION,
                                     ContactInformation = aheDynamic.AHE_CONTACTINFO,
                                     AlternateContactInformation = aheDynamic.AHE_ALTCONTACTINFO,
-                                    FacilityId = (int)aheDynamic.AHE_FACILITYID,                                    
+                                    FacilityId = (int)aheDynamic.AHE_FACILITYID,
                                 };
                             }
-                           
+
                             existingRequest.ApprovalHistory.Add(ah);
                         }
 
@@ -299,7 +305,7 @@ namespace VmsApi.Repositories
             }
         }
 
-        
+
         // non manual mapping example
         //public async Task<VisitRequest> GetVisitRequestByIdAsync(int requestId)
         //{
@@ -479,13 +485,13 @@ namespace VmsApi.Repositories
         //        return visitRequestDictionary.Values.FirstOrDefault();
         //    }
         //}
-     
+
         /// <summary>
         /// Creates a new visit request record and returns the new ID.
         /// This method is designed to be called as part of a larger transaction.
         /// </summary>
         public async Task<int> CreateVisitRequestAsync(VisitRequest request, IDbTransaction transaction)
-        {            
+        {
 
             var connection = transaction.Connection;
 
@@ -552,7 +558,63 @@ namespace VmsApi.Repositories
             await transaction.Connection.ExecuteAsync(sql, new { NewStatus = newStatus, LastUpdatedByEmployeeId = lastUpdatedByEmployeeId, RequestId = requestId }, transaction: transaction);
         }
 
-        public async Task<IEnumerable<VisitRequest>> GetVisitRequestsByStatusAndDepartmentAsync(string status, int departmentId, int facilityId)
+        public async Task<IEnumerable<VisitRequest>> GetVisitRequestsByStatusAndDepartmentAsync(string status, int departmentId)
+        {
+            var sql = @"
+                SELECT
+                    vr.REQUESTID AS RequestId,
+                    vr.PURPOSEOFVISIT AS PurposeOfVisit,
+                    vr.DATEOFVISIT AS DateOfVisit,
+                    vr.TIMEOFVISITSTART AS TimeOfVisitStart,
+                    vr.TIMEOFVISITEND AS TimeOfVisitEnd,
+                    vr.CURRENTSTATUS AS CurrentStatus,
+                    vr.PLACEOFVISIT AS PlaceOfVisit,
+                    vr.APPLICATIONDATE AS ApplicationDate,
+                    re.SYSTEMGENERATEDEMPLOYEEID AS SystemGeneratedEmployeeId,
+                    re.NAME AS Name,
+                    tf.FACILITYID AS FacilityId,
+                    tf.FACILITYNAME AS FacilityName,
+                    v.VISITORID AS VisitorId,
+                    v.NAME AS Name,
+                    vd.VEHICLEID AS VehicleId,
+                    vd.VEHICLENUMBER AS VehicleNumber
+                FROM VISITREQUEST vr
+                JOIN EMPLOYEE re ON vr.REQUESTINGEMPLOYEEID = re.SYSTEMGENERATEDEMPLOYEEID
+                JOIN FACILITY tf ON vr.FACILITYID = tf.FACILITYID
+                LEFT JOIN VISITOR v ON vr.REQUESTID = v.VISITREQUESTID
+                LEFT JOIN VEHICLEDETAILS vd ON vr.REQUESTID = vd.VISITREQUESTID
+                WHERE vr.CURRENTSTATUS = :Status AND vr.DEPARTMENTID = :DepartmentId order by RequestId desc";
+
+            using (var connection = CreateConnection())
+            {
+                var visitRequestDictionary = new Dictionary<int, VisitRequest>();
+                await connection.QueryAsync<VisitRequest, Employee, Facility, Visitor, VehicleDetails, VisitRequest>(
+                    sql,
+                    (vr, re, tf, v, vd) =>
+                    {
+                        if (!visitRequestDictionary.TryGetValue(vr.RequestId, out var existingRequest))
+                        {
+                            existingRequest = vr;
+                            existingRequest.RequestingEmployee = re;
+                            existingRequest.TargetFacility = tf;
+                            existingRequest.Visitors = new List<Visitor>();
+                            existingRequest.VehicleDetails = vd;
+                            visitRequestDictionary.Add(existingRequest.RequestId, existingRequest);
+                        }
+                        if (v != null && !existingRequest.Visitors.Any(visitor => visitor.VisitorId == v.VisitorId))
+                        {
+                            existingRequest.Visitors.Add(v);
+                        }
+                        return existingRequest;
+                    },
+                    new { Status = status, DepartmentId = departmentId },
+                    splitOn: "SystemGeneratedEmployeeId,FacilityId,VisitorId,VehicleId"
+                );
+                return visitRequestDictionary.Values;
+            }
+        }
+
+        public async Task<IEnumerable<VisitRequest>> GetVisitRequestsByStatusAndDepartmentAndFacilityAsync(string status, int departmentId, int facilityId)
         {
             var sql = @"
                 SELECT
@@ -618,6 +680,7 @@ namespace VmsApi.Repositories
                     vr.TIMEOFVISITEND AS TimeOfVisitEnd,
                     vr.CURRENTSTATUS AS CurrentStatus,
                     vr.PLACEOFVISIT AS PlaceOfVisit,
+                    vr.APPLICATIONDATE AS ApplicationDate,
                     re.SYSTEMGENERATEDEMPLOYEEID AS SystemGeneratedEmployeeId,
                     re.NAME AS Name,
                     tf.FACILITYID AS FacilityId,
@@ -631,7 +694,7 @@ namespace VmsApi.Repositories
                 JOIN FACILITY tf ON vr.FACILITYID = tf.FACILITYID
                 LEFT JOIN VISITOR v ON vr.REQUESTID = v.VISITREQUESTID
                 LEFT JOIN VEHICLEDETAILS vd ON vr.REQUESTID = vd.VISITREQUESTID
-                WHERE vr.CURRENTSTATUS = :Status AND vr.FACILITYID = :FacilityId";
+                WHERE vr.CURRENTSTATUS = :Status AND vr.FACILITYID = :FacilityId order by RequestId desc";
 
             using (var connection = CreateConnection())
             {
@@ -673,6 +736,7 @@ namespace VmsApi.Repositories
                     vr.TIMEOFVISITEND AS TimeOfVisitEnd,
                     vr.CURRENTSTATUS AS CurrentStatus,
                     vr.PLACEOFVISIT AS PlaceOfVisit,
+                    vr.APPLICATIONDATE AS ApplicationDate,
                     re.SYSTEMGENERATEDEMPLOYEEID AS SystemGeneratedEmployeeId,
                     re.NAME AS Name,
                     tf.FACILITYID AS FacilityId,
@@ -686,7 +750,8 @@ namespace VmsApi.Repositories
                 JOIN FACILITY tf ON vr.FACILITYID = tf.FACILITYID
                 LEFT JOIN VISITOR v ON vr.REQUESTID = v.VISITREQUESTID
                 LEFT JOIN VEHICLEDETAILS vd ON vr.REQUESTID = vd.VISITREQUESTID
-                WHERE vr.CURRENTSTATUS = :Status";
+                WHERE vr.CURRENTSTATUS = :Status order by RequestId desc";
+
 
             using (var connection = CreateConnection())
             {
@@ -728,6 +793,7 @@ namespace VmsApi.Repositories
                     vr.TIMEOFVISITEND AS TimeOfVisitEnd,
                     vr.CURRENTSTATUS AS CurrentStatus,
                     vr.PLACEOFVISIT AS PlaceOfVisit,
+                    vr.APPLICATIONDATE AS ApplicationDate,
                     re.SYSTEMGENERATEDEMPLOYEEID AS SystemGeneratedEmployeeId,
                     re.NAME AS Name,
                     tf.FACILITYID AS FacilityId,
@@ -741,7 +807,7 @@ namespace VmsApi.Repositories
                 JOIN FACILITY tf ON vr.FACILITYID = tf.FACILITYID
                 LEFT JOIN VISITOR v ON vr.REQUESTID = v.VISITREQUESTID
                 LEFT JOIN VEHICLEDETAILS vd ON vr.REQUESTID = vd.VISITREQUESTID
-                WHERE vr.REQUESTINGEMPLOYEEID = :RequestingEmployeeId";
+                WHERE vr.REQUESTINGEMPLOYEEID = :RequestingEmployeeId order by RequestId desc";
 
             using (var connection = CreateConnection())
             {
@@ -772,8 +838,116 @@ namespace VmsApi.Repositories
             }
         }
 
-       
-        
+        public async Task<IEnumerable<VisitRequest>> GetReportRequestsAsync(int currentEmployeeId, DateTime fromDate, DateTime toDate)
+        {
+            using var connection = CreateConnection();
+
+            toDate = toDate.Date.AddDays(1).AddSeconds(-1);
+            // Step 1: Get all roles for logged-in employee
+            var rolesData = (await connection.QueryAsync<(string RoleName, int RoleId)>(
+                @"SELECT r.ROLENAME, r.ROLEID
+          FROM USERROLE ur
+          JOIN ROLE r ON ur.ROLEID = r.ROLEID
+          WHERE ur.EMPLOYEEID = :EmployeeId",
+                new { EmployeeId = currentEmployeeId }
+            )).ToList();
+
+             var roles = rolesData.Select(r => r.RoleName).ToList();
+            int roleId = rolesData.Any() ? rolesData[0].RoleId : 0; // safe retrieval
+
+            // Step 2: Fetch facility ID for Facility Admin
+            var facilityId = await connection.ExecuteScalarAsync<int?>(
+                "SELECT FACILITYID FROM EMPLOYEE WHERE SYSTEMGENERATEDEMPLOYEEID = :EmployeeId",
+                new { EmployeeId = currentEmployeeId }
+            );
+
+            // Step 3: Base query
+            var sql = @"
+                SELECT
+                    vr.REQUESTID AS RequestId,
+                    vr.PURPOSEOFVISIT AS PurposeOfVisit,
+                    vr.DATEOFVISIT AS DateOfVisit,
+                    vr.TIMEOFVISITSTART AS TimeOfVisitStart,
+                    vr.TIMEOFVISITEND AS TimeOfVisitEnd,
+                    vr.CURRENTSTATUS AS CurrentStatus,
+                    vr.PLACEOFVISIT AS PlaceOfVisit,
+                    vr.APPLICATIONDATE AS ApplicationDate,
+                    re.SYSTEMGENERATEDEMPLOYEEID AS SystemGeneratedEmployeeId,
+                    re.NAME AS EmployeeName,
+                    tf.FACILITYID AS FacilityId,
+                    tf.FACILITYNAME AS FacilityName,
+                    v.VISITORID AS VisitorId,
+                    v.NAME AS VisitorName,
+                    vd.VEHICLEID AS VehicleId,
+                    vd.VEHICLENUMBER AS VehicleNumber
+                FROM VISITREQUEST vr
+                JOIN EMPLOYEE re ON vr.REQUESTINGEMPLOYEEID = re.SYSTEMGENERATEDEMPLOYEEID
+                JOIN FACILITY tf ON vr.FACILITYID = tf.FACILITYID
+                LEFT JOIN VISITOR v ON vr.REQUESTID = v.VISITREQUESTID
+                LEFT JOIN VEHICLEDETAILS vd ON vr.REQUESTID = vd.VISITREQUESTID
+                LEFT JOIN APPROVALHISTORY ah ON ah.VISITREQUESTID = vr.REQUESTID
+                WHERE vr.APPLICATIONDATE BETWEEN :FromDate AND :ToDate";
+
+            // Step 4: Role-based filters using EnumRole
+            if (roles.Contains(EnumRole.HOD.GetDescription()))
+            {
+                sql += " AND ah.approveremployeeid = :CurrentEmployeeId";
+            }
+            else if (roles.Contains(EnumRole.Security_Desk1.GetDescription()))
+            {
+                sql += " AND ah.approveremployeeid = :CurrentEmployeeId";
+            }
+            else if (roles.Contains(EnumRole.Security_Desk2.GetDescription()))
+            {
+                sql += " AND ah.approveremployeeid = :CurrentEmployeeId";
+            }
+            else if ((roles.Contains(EnumRole.Facility_Admin.GetDescription()) ||  roles.Contains(EnumRole.Facility_based_Application_Administrator.GetDescription()))  && facilityId.HasValue)
+            {
+                sql += " AND tf.FACILITYID = :FacilityId";
+            }
+
+            else
+            {
+                sql += " AND vr.REQUESTINGEMPLOYEEID = :CurrentEmployeeId"; // default → only own requests
+            }
+
+            sql += " ORDER BY vr.REQUESTID DESC";
+
+            // Step 5: Execute query with multi-mapping
+            var visitRequestDictionary = new Dictionary<int, VisitRequest>();
+
+            var requests = await connection.QueryAsync<VisitRequest, Employee, Facility, Visitor, VehicleDetails, VisitRequest>(
+                sql,
+                (vr, re, tf, v, vd) =>
+                {
+                    if (!visitRequestDictionary.TryGetValue(vr.RequestId, out var existingRequest))
+                    {
+                        existingRequest = vr;
+                        existingRequest.RequestingEmployee = re;
+                        existingRequest.TargetFacility = tf;
+                        existingRequest.Visitors = new List<Visitor>();
+                        existingRequest.VehicleDetails = vd;
+                        visitRequestDictionary.Add(existingRequest.RequestId, existingRequest);
+                    }
+
+                    if (v != null && !existingRequest.Visitors.Any(visitor => visitor.VisitorId == v.VisitorId))
+                        existingRequest.Visitors.Add(v);
+
+                    return existingRequest;
+                },
+                new
+                {
+                    CurrentEmployeeId = currentEmployeeId, // now correctly used for HOD/Security Desk 1/2
+                    FacilityId = facilityId,
+                    FromDate = fromDate,
+                    ToDate = toDate
+                },
+                splitOn: "SYSTEMGENERATEDEMPLOYEEID,FACILITYID,VISITORID,VEHICLEID"
+            );
+
+            return visitRequestDictionary.Values;
+        }
+
 
     }
 }

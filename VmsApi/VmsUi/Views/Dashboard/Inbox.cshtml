@@ -7,18 +7,29 @@
     <table class="table table-bordered table-striped">
         <thead>
             <tr>
-               
+                <th>Sr. No.</th>
+                <th>Application Date</th>
+                <th>Facility</th>
                 <th>Purpose</th>
-                <th>Date of Visit </th>
+                <th>Date of Visit</th>
                 <th>Status</th>
                 <th>Action</th>
             </tr>
         </thead>
         <tbody>
+            @{
+                int serial = 1;
+            }
+      <!-- Declare serial inside Razor code block -->
             @foreach (var request in Model)
             {
+          
                 <tr>
-                    
+                    <td>@serial</td>
+                    <td>
+                        @request.ApplicationDate.ToString("dd/MM/yyyy")
+                    </td>
+                    <td>@request.TargetFacility?.FacilityName</td>
                     <td>@request.PurposeOfVisit</td>
                     <td>@request.DateOfVisit.ToString("dd/MM/yyyy")</td>
                     <td>@request.CurrentStatus</td>
@@ -27,11 +38,16 @@
                            class="btn btn-primary btn-sm">
                             View Details
                         </a>
-
+                        <button type="button"
+                                class="btn btn-secondary btn-sm"
+                                onclick="window.open('@Url.Action("PrintRequestDetails", "VisitRequest", new { id = request.EncRequestId })', '_blank')">
+                            Print
+                        </button>
                     </td>
-
-
                 </tr>
+                serial++;
+
+                <!-- Increment serial inside the loop -->
             }
         </tbody>
     </table>

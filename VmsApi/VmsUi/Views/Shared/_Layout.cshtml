@@ -42,12 +42,16 @@
                     <span>My Requests</span>
                 </a>
             </li>
-            <li class="nav-item">
-                <a class="nav-link" asp-controller="VisitRequest" asp-action="Report">
-                    <i class="fas fa-fw fa-file-alt"></i>
-                    <span>Reports</span>
-                </a>
-            </li>
+            @if (User.IsInRole("Facility-based Application Administrator"))
+            {
+                <li class="nav-item">
+                    <a class="nav-link" asp-controller="Employee" asp-action="CreateEmployee">
+                        <i class="fas fa-fw fa-user-plus"></i>
+                        <span>Create Employee</span>
+                    </a>
+                </li>
+            }
+
 
             @using System.Security.Claims
             @{
@@ -61,6 +65,13 @@
                     <a class="nav-link" href="@Url.Action("Inbox", "Dashboard")">
                         <i class="fas fa-fw fa-list"></i>
                         <span>Inbox</span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("Report", "Dashboard")">
+                        <i class="fas fa-fw fa-file-alt"></i>
+                        <span>Reports</span>
                     </a>
                 </li>
             }

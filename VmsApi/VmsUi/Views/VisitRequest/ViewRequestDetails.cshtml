@@ -339,7 +339,7 @@
         @{
             var role = User.FindFirstValue(ClaimTypes.Role);
         }
-        @if (role == "Security Desk 1" && Model.Visitors.Any())
+        @if (role == "Security Desk 1" && Model.Visitors.Any() && ViewBag.Source == "inbox")
         {
             <div id="camera-section">
                 <h3>Capture Visitor Photo</h3>

@@ -61,7 +61,7 @@ namespace VmsApi.Controllers
         /// </summary>
         /// <returns>A list of DepartmentDetailsDto objects.</returns>
         [HttpGet]
-        [Authorize(Policy = "CanViewDepartments")]
+   //     [Authorize(Policy = "CanViewDepartments")]
         [ProducesResponseType(typeof(IEnumerable<DepartmentDetailsDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]

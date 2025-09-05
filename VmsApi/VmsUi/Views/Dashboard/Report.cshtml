@@ -3,7 +3,7 @@
 <h2>Visit Request Report</h2>
 
 <!-- Date Filter Form -->
-<form method="get" asp-action="Report" asp-controller="VisitRequest" class="row g-3 mb-4">
+<form method="get" asp-action="Report" asp-controller="Dashboard" class="row g-3 mb-4">
     <div class="col-md-3">
         <label for="startDate" class="form-label">Start Date</label>
         <input type="date" class="form-control" id="startDate" name="startDate" value="@ViewBag.StartDate" />
@@ -20,6 +20,8 @@
 <table class="table table-bordered table-striped">
     <thead>
         <tr>
+            <th>Sr. No.</th>
+            <th>Application Date</th>
             <th>Facility</th>
             <th>Place Of Visit</th>
             <th>Date of Visit</th>
@@ -30,9 +32,14 @@
     <tbody>
         @if (Model != null && Model.Any())
         {
+            int serial = 1;
             foreach (var request in Model)
             {
                 <tr>
+                    <td>@serial</td>
+                    <td>
+                        @request.ApplicationDate.ToString("dd/MM/yyyy")
+                    </td>
                     <td>@request.TargetFacility?.FacilityName</td>
                     <td>@request.PurposeOfVisit</td>
                     <td>@request.DateOfVisit.ToString("dd/MM/yyyy")</td>
@@ -50,6 +57,8 @@
                         </button>
                     </td>
                 </tr>
+
+                 serial++;
             }
         }
         else

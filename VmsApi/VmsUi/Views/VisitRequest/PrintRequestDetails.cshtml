@@ -1,13 +1,13 @@
 ﻿@model Vms.Models.DTO.VisitRequestDetailsDto
-@using System.Linq
-@using System.IO
 
 @{
-    Layout = null; // disable layout for clean print
+    Layout = null; // clean print layout
 }
 
+<!DOCTYPE html>
 <html>
 <head>
+    <meta charset="utf-8" />
     <title>Print Visit Request</title>
     <style>
         body {
@@ -16,10 +16,31 @@
             font-size: 11px;
         }
 
-        h2, h4 {
-            margin: 6px 0;
-            text-align: center;
+        .header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
         }
+
+            .header img {
+                height: 60px;
+                margin-right: 10px;
+            }
+
+            .header .title {
+                flex: 1;
+                text-align: center;
+            }
+
+                .header .title span:first-child {
+                    font-size: 20px;
+                    font-weight: bold;
+                }
+
+                .header .title span:last-child {
+                    font-size: 16px;
+                }
+
 
         table {
             width: 100%;
@@ -32,7 +53,6 @@
         th, td {
             border: 1px solid #000;
             padding: 4px 6px;
-            text-align: left;
             vertical-align: top;
             word-wrap: break-word;
         }
@@ -47,8 +67,16 @@
             page-break-inside: avoid;
         }
 
-        img {
-            max-height: 60px;
+        .visitor-photo {
+            max-height: 150px;
+            max-width: 150px;
+            border: 1px solid #000;
+            padding: 2px;
+        }
+
+        .status-box, .app-date {
+            font-size: 12px;
+            font-weight: bold;
         }
 
         .truncate {
@@ -57,112 +85,68 @@
             overflow: hidden;
             text-overflow: ellipsis;
             display: inline-block;
-            vertical-align: top;
-        }
-
-        .logo-container {
-            text-align: center;
-            margin-bottom: 6px;
-        }
-
-            .logo-container img {
-                height: 60px;
-            }
-
-        .title-container {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            margin: 6px 0 12px 0;
-        }
-
-        .title-center {
-            flex-grow: 1;
-            text-align: center;
-        }
-
-        .app-date {
-            font-size: 12px;
-            font-weight: bold;
-            text-align: left;
-        }
-
-        .visitor-photo {
-            max-height: 200px;
-            max-width: 200px;
-            border: 1px solid #000;
-            padding: 2px;
-        }
-
-        .status-box {
-            margin-top: 6px;
-            font-size: 12px;
-            font-weight: bold;
-            text-align: left;
         }
 
         @@media print {
-            body {
-                margin: 0;
-            }
+            body
 
-            table {
-                page-break-inside: avoid;
-            }
+        {
+            margin: 0;
+        }
+
+        table {
+            page-break-inside: avoid;
+        }
+
         }
     </style>
 </head>
 <body>
-    <!-- Logo -->
-    <div class="logo-container">
-        <img src="@Url.Content("~/img/thdclogo.png")" alt="THDC Logo" />
+    <!-- Header -->
+    <!-- Header -->
+    <div class="header">
+        <img src="@Url.Content("~/img/thdclogoo.JPG")" alt="THDC Logo" />
+        <div class="title" style="flex: 1; text-align: center;">
+            <span>Visitor Management System</span><br />
+            <span>Gate Pass</span>
+        </div>
     </div>
-    <hr>
-    <div class="title-center">
-        <h2>Visitor Pass Details</h2>
-    </div>
-    <hr>
-    <!-- Title + Date + Status + Photo -->
-    <div class="title-container">
-        <div class="app-date">
+
+
+    <hr />
+
+    <!-- Request Info + Visitor Photo -->
+    <div class="section" style="display:flex; justify-content:space-between; align-items:flex-start;">
+        <div>
             @{
                 var applicationDate = Model.ApprovalHistory?
                 .FirstOrDefault(h => h.NewStatus == "Pending HOD Approval")?.Timestamp;
             }
-
-            <span>Request ID: @Model.RequestId</span>
-            <br />
-
             @if (applicationDate != null)
             {
-                <span>Application Date: @applicationDate.Value.ToString("dd/MM/yyyy")</span>
-                <br />
+                <div class="app-date">Application Date: @applicationDate.Value.ToString("dd/MM/yyyy")</div>
             }
-
-            <div class="status-box">
-                Current Status: @Model.CurrentStatus
-            </div>
+            <div class="app-date">Request ID: @Model.RequestId</div>
+            <div class="status-box">Current Status: @Model.CurrentStatus</div>
         </div>
-
-
-
         <div>
-            @if (Model.Visitors != null && Model.Visitors.Any())
+            @if (Model.Visitors?.Any() == true)
             {
-                var firstVisitor = Model.Visitors.FirstOrDefault();
-                if (firstVisitor != null && !string.IsNullOrEmpty(firstVisitor.VisitorPhotoUrl))
+                var firstVisitor = Model.Visitors.FirstOrDefault(n => n.IsIDProofProvided == true && !string.IsNullOrEmpty(n.VisitorPhotoUrl));
+                if (firstVisitor!=null)
                 {
-                    <img src="@firstVisitor.VisitorPhotoUrl"
+                    <img src="@Url.Content(firstVisitor.VisitorPhotoUrl)"
                          alt="Visitor Photo"
-                         class="visitor-photo" />
+                         class="visitor-photo"
+                         onerror="this.style.display='none'" />
                 }
             }
+
+
         </div>
-
-
     </div>
 
-    <!-- Visit Info -->
+    <!-- Visit Information -->
     <div class="section">
         <h4>Visit Information</h4>
         <table>
@@ -190,6 +174,7 @@
         </table>
     </div>
 
+    <!-- Requesting Employee -->
     @if (Model.RequestingEmployee != null)
     {
         <div class="section">
@@ -209,19 +194,20 @@
         </div>
     }
 
-    @if (Model.Visitors != null && Model.Visitors.Any())
+    <!-- Visitor Details -->
+    @if (Model.Visitors?.Any() == true)
     {
         <div class="section">
             <h4>Visitor Details</h4>
             <table>
                 <thead>
                     <tr>
-                        <th style="width:15%;">Name</th>
-                        <th style="width:8%;">Gender</th>
-                        <th style="width:10%;">Nationality</th>
-                        <th style="width:15%;">Contact</th>
-                        <th style="width:20%;">ID Proof</th>
-                        <th style="width:32%;">Address</th>
+                        <th>Name</th>
+                        <th>Gender</th>
+                        <th>Nationality</th>
+                        <th>Contact</th>
+                        <th>ID Proof</th>
+                        <th>Address</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -232,7 +218,7 @@
                             <td>@v.Gender</td>
                             <td>@v.Nationality</td>
                             <td>@v.ContactNumber</td>
-                            <td>@(v.IDCardType + " - " + v.IDNumber)</td>
+                            <td>@($"{v.IDCardType} - {v.IDNumber}")</td>
                             <td>@v.Address</td>
                         </tr>
                     }
@@ -241,6 +227,7 @@
         </div>
     }
 
+    <!-- Vehicle Details -->
     @if (Model.VehicleDetails != null)
     {
         <div class="section">
@@ -262,9 +249,8 @@
         </div>
     }
 
-
     <script>
-        window.onload = function () { window.print(); }
+        window.onload = () => window.print();
     </script>
 </body>
 </html>

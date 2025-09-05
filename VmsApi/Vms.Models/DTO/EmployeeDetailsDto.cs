@@ -16,6 +16,7 @@ namespace Vms.Models.DTO
         public string Name { get; set; }
         public string Designation { get; set; }
         public string ContactInformation { get; set; }
+   
         public string AlternateContactInformation { get; set; }
         public int FacilityId { get; set; }
         public bool IsActive { get; set; }
@@ -46,6 +47,9 @@ namespace Vms.Models.DTO
 
         [Required(ErrorMessage = "Facility ID is required.")]
         public int FacilityId { get; set; }
+
+        public bool IsHodForAllDepartments { get; set; } = false;
+
 
         //[Required(ErrorMessage = "Password is required.")]
         //[StringLength(50, MinimumLength = 8, ErrorMessage = "Password must be between 8 and 50 characters.")]

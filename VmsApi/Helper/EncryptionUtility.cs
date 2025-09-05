@@ -4,6 +4,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
+using System.Web;
 
 namespace Vms.Helper
 {
@@ -28,13 +29,16 @@ namespace Vms.Helper
                         }
                     }
 
-                    return Convert.ToBase64String(msEncrypt.ToArray());
+                    return HttpUtility.UrlEncode(Convert.ToBase64String(msEncrypt.ToArray()));
                 }
             }
+
         }
 
         public static string Decrypt(string cipherText)
         {
+            cipherText= HttpUtility.UrlDecode(cipherText);
+
             using (Aes aesAlg = Aes.Create())
             {
                 aesAlg.Key = Encoding.UTF8.GetBytes(ConstVariable.CryptoKey);

@@ -78,5 +78,24 @@ namespace VmsUi.Controllers
             return View(inboxRequests);
         }
 
+        public async Task<IActionResult> Report(DateTime? startDate, DateTime? endDate)
+        {
+            if (!startDate.HasValue || !endDate.HasValue)
+            {
+                ViewBag.StartDate = startDate?.ToString("yyyy-MM-dd");
+                ViewBag.EndDate = endDate?.ToString("yyyy-MM-dd");
+                return View(Enumerable.Empty<VisitRequestDetailsDto>());
+            }
+
+            var requests = await _visitRequestApiService.GetReportRequestsAsync(startDate, endDate);
+
+            ViewBag.StartDate = startDate?.ToString("yyyy-MM-dd");
+            ViewBag.EndDate = endDate?.ToString("yyyy-MM-dd");
+
+            return View(requests);
+        }
+
+
+
     }
 }

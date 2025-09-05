@@ -22,6 +22,9 @@ namespace Vms.Models
         public string Remarks { get; set; }
         public int DepartmentId { get; set; }
         public string PlaceOfVisit { get; set; }
+
+        public DateTime ApplicationDate { get; set; }
+
         // Navigation properties to hold related data once it is fetched.
         // Dapper will not auto-populate these; we must do it with our query.
         public Employee RequestingEmployee { get; set; }
@@ -31,7 +34,9 @@ namespace Vms.Models
         public EscortAssignment EscortAssignment { get; set; }
         public VehicleDetails VehicleDetails { get; set; }
         public List<ApprovalHistory> ApprovalHistory { get; set; } = new List<ApprovalHistory>();
-   
+
+      
+
 
     }
 

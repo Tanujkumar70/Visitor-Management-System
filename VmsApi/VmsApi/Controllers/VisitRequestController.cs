@@ -1,12 +1,14 @@
 ﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using System.Text.Json;
 using System.Threading.Tasks;
+using Vms.Helper;
 using Vms.Models;
 using Vms.Models.DTO;
-using VmsApi.Services;
-using Microsoft.AspNetCore.Http;
 using VmsApi.Filters;
+using VmsApi.Services;
 
 namespace VmsApi.Controllers
 {
@@ -744,8 +746,40 @@ namespace VmsApi.Controllers
                 return StatusCode(500, new { message = "An error occurred while cancelling the visit request.", details = ex.Message });
             }
         }
+        [HttpGet("Report")]
+        [Authorize]
+        [ProducesResponseType(typeof(IEnumerable<VisitRequestSummaryDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))]
+        [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
+        [ProducesResponseType(500)]
+        public async Task<IActionResult> GetReportRequests(DateTime? fromDate, DateTime? toDate)
+        {
+            try
+            {
+                if (!fromDate.HasValue || !toDate.HasValue)
+                    return BadRequest("Both fromDate and toDate are required.");
 
-        
+                var currentEmployeeId = GetCurrentEmployeeSystemGeneratedId();
+                var requests = await _visitRequestService.GetReportRequestsAsync(currentEmployeeId, fromDate.Value, toDate.Value);
+
+                return Ok(requests);
+            }
+            catch (ApplicationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Problem(detail: ex.Message, statusCode: StatusCodes.Status403Forbidden);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = ex.Message, details = ex.InnerException?.Message });
+            }
+        }
+
+
+
 
 
     }
