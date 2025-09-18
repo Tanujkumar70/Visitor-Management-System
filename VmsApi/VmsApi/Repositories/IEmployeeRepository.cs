@@ -42,6 +42,8 @@ namespace VmsApi.Repositories
         Task<IEnumerable<Employee>> GetSecurityDesk2EmployeeAsync(int facilityId);
         Task<IEnumerable<Employee>> SearchEmployeesAsync(string searchTerm);
 
+        Task<IEnumerable<Employee>> GetCreatedEmployeesAsync(int creatorEmployeeId);
+
         Task AddUserRoleAsync(UserRole userRole, IDbTransaction transaction = null);
         Task DeleteUserRoleAsync(int employeeId, int roleId, IDbTransaction transaction = null);
         Task SetEmployeeRolesAsync(int employeeId, IEnumerable<UserRole> roleAssignments, IDbTransaction transaction = null);
@@ -1127,8 +1129,29 @@ namespace VmsApi.Repositories
                 if (wasConnectionOpenedHere) connection.Close();
             }
         }
+        public async Task<IEnumerable<Employee>> GetCreatedEmployeesAsync(int currentEmployeeId)
+        {
+            var sql = @"
+        SELECT *
+        FROM EMPLOYEE
+        WHERE FACILITYID = (
+            SELECT FACILITYID 
+            FROM EMPLOYEE 
+            WHERE SYSTEMGENERATEDEMPLOYEEID = :CurrentEmployeeId
+        )
+        AND SYSTEMGENERATEDEMPLOYEEID != :CurrentEmployeeId
+        ORDER BY SYSTEMGENERATEDEMPLOYEEID ";
 
-       
+            using (var connection = CreateConnection())
+            {
+                var employees = await connection.QueryAsync<Employee>(sql, new { CurrentEmployeeId = currentEmployeeId });
+                return employees.ToList();
+            }
+        }
+
+
+
+
 
     }
 }

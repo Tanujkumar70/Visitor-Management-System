@@ -29,7 +29,7 @@ namespace VmsUi.Controllers
             _toastNotification = toastNotification;
         }
 
-        // ✅ Login page - allow anonymous access
+     
         // ✅ Login page - allow anonymous access
         [HttpGet]
         [AllowAnonymous]

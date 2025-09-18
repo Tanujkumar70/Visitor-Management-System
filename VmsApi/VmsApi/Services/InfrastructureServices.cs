@@ -680,6 +680,26 @@ namespace VmsApi.Services
                 // Note: PasswordHash is NOT included in DTO for security reasons.
             };
         }
+
+        public async Task<IEnumerable<EmployeeDetailsDto>> GetCreatedEmployeesAsync(int creatorEmployeeId)
+        {
+            // Call the repository to get employees
+            var employees = await _employeeRepository.GetCreatedEmployeesAsync(creatorEmployeeId);
+
+            // Map to DTOs
+            return employees.Select(e => new EmployeeDetailsDto
+            {
+                SystemGeneratedEmployeeId = e.SystemGeneratedEmployeeId,
+                EmployeeId = e.EmployeeId,
+                Name = e.Name,
+                Designation = e.Designation,
+                ContactInformation = e.ContactInformation,
+                AlternateContactInformation = e.AlternateContactInformation,
+                FacilityId = e.FacilityId,
+                IsActive = e.IsActive
+            });
+        }
+
     }
 
     // --- Role Service Implementation ---
@@ -945,5 +965,8 @@ namespace VmsApi.Services
                 await _permissionRepository.DeletePermissionAsync(permissionId, trans);
             });
         }
+
+       
+
     }
 }

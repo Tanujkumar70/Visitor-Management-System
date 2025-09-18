@@ -1,10 +1,11 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NToastNotify;
-using Vms.Models.DTO;
-using VmsUi.Services;
 using System;
 using System.Threading.Tasks;
+using Vms.Helper;
+using Vms.Models.DTO;
+using VmsUi.Services;
 
 namespace VmsUi.Controllers
 {
@@ -112,6 +113,31 @@ namespace VmsUi.Controllers
                 HodEmployeeName = d.HodEmployeeName
             }).ToList() ?? new List<DepartmentDetailsDto>();
         }
+
+        [HttpGet]
+        public async Task<IActionResult> CreatedEmployees()
+        {
+            try
+            {
+                // ✅ Call API service to get employees created by logged-in user
+                var employees = await _visitRequestApiService.GetCreatedEmployeesAsync();
+
+                return View(employees); // Will bind to CreatedEmployees.cshtml
+            }
+            catch (ApiException ex)
+            {
+                _toastNotification.AddErrorToastMessage("Failed to load created employees: " + ex.Message);
+                return View(new List<EmployeeDetailsDto>());
+            }
+            catch (Exception ex)
+            {
+                _toastNotification.AddErrorToastMessage("Unexpected error while loading employees: " + ex.Message);
+                return View(new List<EmployeeDetailsDto>());
+            }
+        }
+
+
+
 
     }
 }

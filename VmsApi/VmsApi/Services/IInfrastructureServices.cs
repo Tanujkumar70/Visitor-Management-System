@@ -44,6 +44,8 @@ namespace VmsApi.Services
         Task UpdateEmployeePasswordAsync(int systemGeneratedEmployeeId, EmployeeUpdatePasswordDto employeeUpdatePasswordDto);
 
         Task ResetEmployeePasswordAsync(int systemGeneratedEmployeeId, EmployeeResetPasswordDto employeeResetPasswordDto);
+        Task<IEnumerable<EmployeeDetailsDto>> GetCreatedEmployeesAsync(int creatorEmployeeId);
+
     }
 
     // --- Role Service ---

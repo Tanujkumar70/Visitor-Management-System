@@ -1,0 +1,65 @@
+﻿@model IEnumerable<Vms.Models.DTO.EmployeeDetailsDto>
+
+@{
+    ViewData["Title"] = "Created Employees";
+    var serialNo = 1; 
+}
+
+<h2>Employees Created By Me</h2>
+
+@if (Model != null && Model.Any())
+{
+    <table class="table table-bordered table-striped">
+        <thead>
+            <tr>
+                <th>S.No.</th> 
+                <th>Employee ID</th>
+                <th>Name</th>
+                <th>Designation</th>
+                <th>Contact</th>
+                <th>Alternate Contact</th>
+                <th>Facility</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var emp in Model)
+            {
+                <tr>
+                    <td>@serialNo</td> 
+                    <td>@emp.EmployeeId</td>
+                    <td>@emp.Name</td>
+                    <td>@emp.Designation</td>
+                    <td>@emp.ContactInformation</td>
+                    <td>@emp.AlternateContactInformation</td>
+                    <td>@emp.FacilityId</td>
+                    <td>
+                        @if (emp.IsActive)
+                        {
+                            <span class="badge bg-success">Active</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger">Inactive</span>
+                        }
+                    </td>
+                    <td>
+                        <a asp-action="Edit"
+                           asp-route-id="@emp.EmployeeId"
+                           class="btn btn-sm btn-primary">
+                            Update
+                        </a>
+                    </td>
+                </tr>
+                serialNo++; // increment after each row
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <div class="alert alert-info">
+        No employees found that you have created.
+    </div>
+}

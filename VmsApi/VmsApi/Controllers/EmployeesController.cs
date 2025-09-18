@@ -469,5 +469,41 @@ namespace VmsApi.Controllers
                 return StatusCode(StatusCodes.Status500InternalServerError, new { message = "An error occurred while setting employee role assignments.", details = ex.Message });
             }
         }
+
+        /// <summary>
+        /// Gets employees created by the currently logged-in employee.
+        /// </summary>
+        [HttpGet("createdbyme")]
+    //    [Authorize(Policy = "CanViewOwnCreatedEmployees")]
+        [ProducesResponseType(typeof(IEnumerable<EmployeeDetailsDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(string))]
+        [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ProblemDetails))]
+        [ProducesResponseType(500)]
+        public async Task<IActionResult> GetCreatedEmployees()
+        {
+            try
+            {
+                // 🔑 get current logged-in employee’s ID
+                var creatorEmployeeId = GetCurrentEmployeeSystemGeneratedId();
+
+                // 🔑 call service layer
+                var employees = await _employeeManagementService.GetCreatedEmployeesAsync(creatorEmployeeId);
+
+                return Ok(employees);
+            }
+            catch (ApplicationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Problem(detail: ex.Message, statusCode: StatusCodes.Status403Forbidden);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "An error occurred while fetching employees.", details = ex.Message });
+            }
+        }
+
     }
 }

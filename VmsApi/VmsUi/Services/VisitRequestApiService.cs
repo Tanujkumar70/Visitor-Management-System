@@ -331,7 +331,13 @@ namespace VmsUi.Services
             return await GetAsync<List<DepartmentDetailsDto>>($"Departments");
         }
 
-      
+        public async Task<List<EmployeeDetailsDto>> GetCreatedEmployeesAsync()
+        {
+            AddAuthorizationHeader(); // ✅ ensure JWT token is included
+            return await GetAsync<List<EmployeeDetailsDto>>("Employees/createdbyme");
+        }
+
+
 
     }
 }
