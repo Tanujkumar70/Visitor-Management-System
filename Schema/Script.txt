@@ -1,5 +1,5 @@
 -- ======================================================================
--- Oracle 19c Database Creation Script for Visitor Management System
+-- Oracle 19c Database Creation Script for Visitor Management System 
 --
 -- This script generates all the tables, sequences, and triggers based on
 -- the high-level data model defined in the requirements document.
@@ -97,7 +97,8 @@ CREATE TABLE VISITREQUEST (
     EmergencyContactInfo VARCHAR2(255),
     Remarks VARCHAR2(1000), -- New field for specific remarks
 	DEPARTMENTID   NUMBER(10) NOT NULL,
-    PlaceOfVisit VARCHAR2(500) NOT NULL,
+    PlaceOfVisit VARCHAR2(500) NULL,
+    APPLICATIONDATE TIMESTAMP NULL,
     FOREIGN KEY (RequestingEmployeeID) REFERENCES EMPLOYEE(SystemGeneratedEmployeeID),
     FOREIGN KEY (FacilityID) REFERENCES FACILITY(FacilityID)
 );

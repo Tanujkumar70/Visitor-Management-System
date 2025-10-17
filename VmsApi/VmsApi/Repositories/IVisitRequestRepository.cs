@@ -502,12 +502,12 @@ namespace VmsApi.Repositories
                 REQUESTID, REQUESTINGEMPLOYEEID, REQUESTINGEMPLOYEESNAPSHOT,
                 PURPOSEOFVISIT, DATEOFVISIT, TIMEOFVISITSTART, TIMEOFVISITEND,
                 ACTUALEXITDATE, ACTUALEXITTIME, FACILITYID, CURRENTSTATUS,
-                LASTUPDATEDBY, LASTUPDATEDTIMESTAMP, EMERGENCYCONTACTINFO, REMARKS, DEPARTMENTID, PlaceOfVisit
+                LASTUPDATEDBY, LASTUPDATEDTIMESTAMP, EMERGENCYCONTACTINFO, REMARKS, DEPARTMENTID, PlaceOfVisit,APPLICATIONDATE
             ) VALUES (
                 seq_visitrequest_id.NEXTVAL, :RequestingEmployeeId, :RequestingEmployeeSnapshot,
                 :PurposeOfVisit, :DateOfVisit, :TimeOfVisitStart, :TimeOfVisitEnd,
                 :ActualExitDate, :ActualExitTime, :FacilityId, :CurrentStatus,
-                :LastUpdatedBy, :LastUpdatedTimestamp, :EmergencyContactInfo, :Remarks, :departmentid, :PlaceOfVisit
+                :LastUpdatedBy, :LastUpdatedTimestamp, :EmergencyContactInfo, :Remarks, :departmentid, :PlaceOfVisit, :ApplicationDate
             )
             RETURNING REQUESTID INTO :newId";
 

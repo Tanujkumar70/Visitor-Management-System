@@ -38,7 +38,7 @@ namespace VmsApi.Controllers
 
             if (employee == null || !employee.IsActive) // Check if employee exists and is active
             {
-                return Unauthorized("Invalid credentials or inactive account.");
+                return Unauthorized("Invalid credentials.");
             }
 
             // --- IMPORTANT: Password Validation (Simulated) ---
@@ -70,6 +70,7 @@ namespace VmsApi.Controllers
                 Roles = roles,
                 Permissions = permissions,
                 EmployeeDepartments = employee.EmployeeDepartments,
+                EmployeeFacility = employee.Facility
             };
 
             return Ok(loginResponse);          

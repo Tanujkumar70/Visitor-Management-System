@@ -28,24 +28,28 @@ namespace VmsUi.Controllers
             _visitRequestApiService = visitRequestApiService;
             _toastNotification = toastNotification;
         }
-
-     
-        // ✅ Login page - allow anonymous access
+    
         [HttpGet]
         [AllowAnonymous]
-        public IActionResult Index(string returnUrl = null)
+        public async Task<IActionResult> Index(string returnUrl = null)
         {
             // 🔒 If user is already logged in, don't show login page again
             if (User.Identity != null && User.Identity.IsAuthenticated)
             {
+                var userJson = HttpContext.Session.GetString(ConstVariable.userInfo);
+                if (string.IsNullOrEmpty(userJson))
+                {
+                    await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                    HttpContext.Session.Clear();
+                    return RedirectToAction("Index", "Account");
+                }
                 return RedirectToAction("Index", "Dashboard");
             }
 
             ViewData["returnUrl"] = returnUrl;
             return View();
         }
-
-        // ✅ Login submit - allow anonymous access
+        
         [HttpPost]
         [AllowAnonymous]
         [ValidateAntiForgeryToken]
@@ -107,8 +111,9 @@ namespace VmsUi.Controllers
 
         // ✅ Logout - allow anonymous so redirect always works
         [HttpGet]
-        [AllowAnonymous]
+        //[AllowAnonymous]
         [Authorize]
+        //[ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
         {
             // Clear cookie + session

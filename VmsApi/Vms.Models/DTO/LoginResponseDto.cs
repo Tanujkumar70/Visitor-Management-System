@@ -15,5 +15,7 @@ namespace Vms.Models.DTO
         public List<string> Roles { get; set; } = new List<string>();
         public List<string> Permissions { get; set; } = new List<string>();
         public List<EmployeeDepartment> EmployeeDepartments { get; set; } = new List<EmployeeDepartment>();
+
+        public Facility EmployeeFacility { get; set; }
     }
 }

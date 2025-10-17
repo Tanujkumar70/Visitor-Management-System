@@ -96,7 +96,8 @@ namespace VmsApi.Services
                 DepartmentId = visitRequestDto.DepartmentId,
                 LastUpdatedBy = requestingEmployee.SystemGeneratedEmployeeId,
                 LastUpdatedTimestamp = DateTime.Now,
-                PlaceOfVisit = visitRequestDto.PlaceOfVisit
+                PlaceOfVisit = visitRequestDto.PlaceOfVisit,
+                ApplicationDate=DateTime.Now
             };
 
             // Map visitors from DTOs to models.

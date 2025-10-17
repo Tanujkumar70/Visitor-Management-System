@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using NToastNotify;
 using System;
+using System.Security.Claims;
 using System.Threading.Tasks;
 using Vms.Helper;
 using Vms.Models.DTO;
@@ -25,9 +26,15 @@ namespace VmsUi.Controllers
         public async Task<IActionResult> CreateEmployee()
         {
             try
-            {
-                await PopulateFacilitiesAndDepartmentsAsync();
-                return View(new EmployeeCreateDto());
+            {               
+                var userJson = HttpContext.Session.GetString(ConstVariable.userInfo);
+                if (!string.IsNullOrEmpty(userJson))
+                {
+                    var userObj = System.Text.Json.JsonSerializer.Deserialize<LoginResponse>(userJson);
+                    await PopulateFacilitiesAndDepartmentsAsync(userObj.EmployeeFacility.FacilityId);
+                    return View(new EmployeeCreateDto());                  
+                }
+                return RedirectToAction("Index", "Account");
             }
             catch (ApiException ex)
             {
@@ -45,11 +52,18 @@ namespace VmsUi.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> CreateEmployee(EmployeeCreateDto dto)
         {
+            LoginResponse userObj = null;
             try
             {
-                if (!ModelState.IsValid)
+                var userJson = HttpContext.Session.GetString(ConstVariable.userInfo);               
+                if (!string.IsNullOrEmpty(userJson))
                 {
-                    await PopulateFacilitiesAndDepartmentsAsync();
+                    userObj = System.Text.Json.JsonSerializer.Deserialize<LoginResponse>(userJson);                    
+                }
+
+                if (!ModelState.IsValid)
+                {                   
+                    await PopulateFacilitiesAndDepartmentsAsync(userObj.EmployeeFacility.FacilityId);
                     return View(dto);
                 }
 
@@ -70,7 +84,7 @@ namespace VmsUi.Controllers
                 }
 
                 _toastNotification.AddErrorToastMessage("Failed to create employee. Please try again.");
-                await PopulateFacilitiesAndDepartmentsAsync();
+                await PopulateFacilitiesAndDepartmentsAsync(userObj.EmployeeFacility.FacilityId);
                 return View(dto);
             }
             catch (ApiException ex)
@@ -78,13 +92,13 @@ namespace VmsUi.Controllers
                 _toastNotification.AddErrorToastMessage(
                     $"API Error while creating employee: {ex.Message}\n{ex.ErrorContent?.ToString()}"
                 );
-                await PopulateFacilitiesAndDepartmentsAsync();
+                await PopulateFacilitiesAndDepartmentsAsync(userObj.EmployeeFacility.FacilityId);
                 return View(dto);
             }
             catch (Exception ex)
             {
                 _toastNotification.AddErrorToastMessage("Unexpected error while creating employee: " + ex.Message);
-                await PopulateFacilitiesAndDepartmentsAsync();
+                await PopulateFacilitiesAndDepartmentsAsync(userObj.EmployeeFacility.FacilityId);
                 return View(dto);
             }
         }
@@ -92,13 +106,13 @@ namespace VmsUi.Controllers
         /// <summary>
         /// Populates ViewBag with facilities and departments for dropdowns.
         /// </summary>
-        private async Task PopulateFacilitiesAndDepartmentsAsync()
+        private async Task PopulateFacilitiesAndDepartmentsAsync(int facilityId)
         {
             var facilities = await _visitRequestApiService.GetFacilitiesAsync();
             var departments = await _visitRequestApiService.GetDepartmentsAsync();
 
             // Map to DTOs if needed
-            ViewBag.Facilities = facilities?.Select(f => new FacilityDetailsDto
+            ViewBag.Facilities = facilities.Where(x=>x.FacilityId==facilityId)?.Select(f => new FacilityDetailsDto
             {
                 FacilityId = f.FacilityId,
                 FacilityName = f.FacilityName,
@@ -119,7 +133,7 @@ namespace VmsUi.Controllers
         {
             try
             {
-                // ✅ Call API service to get employees created by logged-in user
+                
                 var employees = await _visitRequestApiService.GetCreatedEmployeesAsync();
 
                 return View(employees); // Will bind to CreatedEmployees.cshtml
