@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Vms.Enum;
+using Vms.Helper;
 
 namespace Vms.Models.DTO
 {
@@ -20,6 +21,13 @@ namespace Vms.Models.DTO
         public string AlternateContactInformation { get; set; }
         public int FacilityId { get; set; }
         public bool IsActive { get; set; }
+        public string EncSystemGeneratedEmployeeId
+        {
+            get
+            {
+                return EncryptionUtility.Encrypt(SystemGeneratedEmployeeId.ToString());
+            }
+        }
     }
     /// <summary>
     /// DTO for creating a new employee.
@@ -115,10 +123,12 @@ namespace Vms.Models.DTO
     }
 
     public class EmployeeResetPasswordDto
-    {
+    {       
+        public string encSystemGeneratedEmployeeId { get; set; }
+
         [Required(ErrorMessage = "Employee ID is required.")]
         [StringLength(10, ErrorMessage = "Employee ID cannot exceed 10 characters.")]
-        public string EmployeeId { get; set; }
+        public string SystemGeneratedEmployeeId { get; set; }
 
         [StringLength(50, MinimumLength = 8, ErrorMessage = "Password must be between 8 and 50 characters.")]
         public string NewPassword { get; set; } // Optional for update, only hash if provided

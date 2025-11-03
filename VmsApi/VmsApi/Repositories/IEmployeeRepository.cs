@@ -1132,15 +1132,27 @@ namespace VmsApi.Repositories
         public async Task<IEnumerable<Employee>> GetCreatedEmployeesAsync(int currentEmployeeId)
         {
             var sql = @"
-        SELECT *
-        FROM EMPLOYEE
-        WHERE FACILITYID = (
+        SELECT EMPLOYEE.*
+        FROM EMPLOYEE JOIN
+        USERROLE ON USERROLE.EMPLOYEEID=EMPLOYEE.SYSTEMGENERATEDEMPLOYEEID
+        WHERE EMPLOYEE.FACILITYID = (
             SELECT FACILITYID 
             FROM EMPLOYEE 
             WHERE SYSTEMGENERATEDEMPLOYEEID = :CurrentEmployeeId
         )
-        AND SYSTEMGENERATEDEMPLOYEEID != :CurrentEmployeeId
+        AND USERROLE.ROLEID <> 6
+        AND EMPLOYEE.SYSTEMGENERATEDEMPLOYEEID != :CurrentEmployeeId
         ORDER BY SYSTEMGENERATEDEMPLOYEEID ";
+
+        //    SELECT *
+        //FROM EMPLOYEE
+        //WHERE FACILITYID = (
+        //    SELECT FACILITYID
+        //    FROM EMPLOYEE
+        //    WHERE SYSTEMGENERATEDEMPLOYEEID = :CurrentEmployeeId
+        //)
+        //AND SYSTEMGENERATEDEMPLOYEEID != :CurrentEmployeeId
+        //ORDER BY SYSTEMGENERATEDEMPLOYEEID
 
             using (var connection = CreateConnection())
             {

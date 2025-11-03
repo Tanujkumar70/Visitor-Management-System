@@ -47,13 +47,17 @@ namespace VmsApi.Controllers
             //    used when the employee's PasswordHash was stored.
             // 2. Compare the generated hash with employee.PasswordHash.
             //    DO NOT store or compare plain text passwords.
-            if (employee.PasswordHash != request.Password) // This is a SIMPLIFIED check for demonstration
+            if (!BCrypt.Net.BCrypt.Verify(request.Password, employee.PasswordHash))
             {
-                // You should use a secure password hashing library (e.g., BCrypt.NET)
-                // if (PasswordHasher.VerifyPassword(request.Password, employee.PasswordHash))
-                // { ... } else { return Unauthorized(); }
                 return Unauthorized("Invalid credentials.");
             }
+            //if (employee.PasswordHash != request.Password) // This is a SIMPLIFIED check for demonstration
+            //{
+            //    // You should use a secure password hashing library (e.g., BCrypt.NET)
+            //    // if (PasswordHasher.VerifyPassword(request.Password, employee.PasswordHash))
+            //    // { ... } else { return Unauthorized(); }
+            //    return Unauthorized("Invalid credentials.");
+            //}
             // --- END Password Validation ---
             
             // If authentication is successful:

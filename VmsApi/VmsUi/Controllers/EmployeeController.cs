@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NToastNotify;
 using System;
@@ -26,13 +28,13 @@ namespace VmsUi.Controllers
         public async Task<IActionResult> CreateEmployee()
         {
             try
-            {               
+            {
                 var userJson = HttpContext.Session.GetString(ConstVariable.userInfo);
                 if (!string.IsNullOrEmpty(userJson))
                 {
                     var userObj = System.Text.Json.JsonSerializer.Deserialize<LoginResponse>(userJson);
                     await PopulateFacilitiesAndDepartmentsAsync(userObj.EmployeeFacility.FacilityId);
-                    return View(new EmployeeCreateDto());                  
+                    return View(new EmployeeCreateDto());
                 }
                 return RedirectToAction("Index", "Account");
             }
@@ -55,14 +57,14 @@ namespace VmsUi.Controllers
             LoginResponse userObj = null;
             try
             {
-                var userJson = HttpContext.Session.GetString(ConstVariable.userInfo);               
+                var userJson = HttpContext.Session.GetString(ConstVariable.userInfo);
                 if (!string.IsNullOrEmpty(userJson))
                 {
-                    userObj = System.Text.Json.JsonSerializer.Deserialize<LoginResponse>(userJson);                    
+                    userObj = System.Text.Json.JsonSerializer.Deserialize<LoginResponse>(userJson);
                 }
 
                 if (!ModelState.IsValid)
-                {                   
+                {
                     await PopulateFacilitiesAndDepartmentsAsync(userObj.EmployeeFacility.FacilityId);
                     return View(dto);
                 }
@@ -112,7 +114,7 @@ namespace VmsUi.Controllers
             var departments = await _visitRequestApiService.GetDepartmentsAsync();
 
             // Map to DTOs if needed
-            ViewBag.Facilities = facilities.Where(x=>x.FacilityId==facilityId)?.Select(f => new FacilityDetailsDto
+            ViewBag.Facilities = facilities.Where(x => x.FacilityId == facilityId)?.Select(f => new FacilityDetailsDto
             {
                 FacilityId = f.FacilityId,
                 FacilityName = f.FacilityName,
@@ -133,7 +135,7 @@ namespace VmsUi.Controllers
         {
             try
             {
-                
+
                 var employees = await _visitRequestApiService.GetCreatedEmployeesAsync();
 
                 return View(employees); // Will bind to CreatedEmployees.cshtml
@@ -150,8 +152,61 @@ namespace VmsUi.Controllers
             }
         }
 
+        [HttpGet]
+        public IActionResult ResetPassword(string id)
+        {
+            try
+            {
+                EmployeeResetPasswordDto employeeResetPasswordDto = new EmployeeResetPasswordDto();
+                employeeResetPasswordDto.encSystemGeneratedEmployeeId = id;
+                return View(employeeResetPasswordDto);
+            }
+            catch (ApiException ex)
+            {
+                _toastNotification.AddErrorToastMessage("Failed to load employee detail: " + ex.Message);
+                return View(new EmployeeResetPasswordDto());
+            }
+            catch (Exception ex)
+            {
+                _toastNotification.AddErrorToastMessage("Unexpected error while loading employee detail: " + ex.Message);
+                return View(new EmployeeResetPasswordDto());
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RstPassword(EmployeeResetPasswordDto employeeResetPasswordDto)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(employeeResetPasswordDto.encSystemGeneratedEmployeeId))
+                {
+                    ModelState.AddModelError("Employee ID", "Employee is required.");
+                }
+                //if (!ModelState.IsValid)
+                //    return View("ResetPassword",employeeResetPasswordDto);
 
 
+                employeeResetPasswordDto.SystemGeneratedEmployeeId = EncryptionUtility.Decrypt(employeeResetPasswordDto.encSystemGeneratedEmployeeId);
+
+                ModelState.Clear();
+                TryValidateModel(employeeResetPasswordDto);
+
+                if (!ModelState.IsValid)
+                    return View(employeeResetPasswordDto);
+
+                // TODO: validate old password from DB, then update with new password
+                var res = await _visitRequestApiService.ResetPasswordAsync(employeeResetPasswordDto);
+                _toastNotification.AddSuccessToastMessage(res.Message);
+              
+                return RedirectToAction("Index", "Dashboard");
+            }
+            catch (ApiException)
+            {
+                _toastNotification.AddErrorToastMessage("Failed. Please try again.");
+                return RedirectToAction("Index", "Dashboard");
+            }
+        }
 
     }
 }

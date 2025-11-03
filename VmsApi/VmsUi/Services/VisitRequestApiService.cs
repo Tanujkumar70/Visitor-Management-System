@@ -303,7 +303,17 @@ namespace VmsUi.Services
             return await PutAsync<ApiMessageResponseDto>("/Employees/" + employeeUpdatePasswordDto.EmployeeId + "/updatepassword", jsonContent);
         }
 
+        public async Task<ApiMessageResponseDto> ResetPasswordAsync(EmployeeResetPasswordDto employeeResetPasswordDto)
+        {
+            AddAuthorizationHeader();
+            var jsonContent = new StringContent(
+                 JsonSerializer.Serialize(employeeResetPasswordDto, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }),
+                 Encoding.UTF8,
+                 "application/json"
+             );
 
+            return await PutAsync<ApiMessageResponseDto>("/Employees/" + employeeResetPasswordDto.SystemGeneratedEmployeeId + "/resetpasswordbyfaciltyappadmin", jsonContent);
+        }
         public async Task<List<VisitRequestDetailsDto>> GetReportRequestsAsync(DateTime? fromDate, DateTime? toDate)
         {
             AddAuthorizationHeader();

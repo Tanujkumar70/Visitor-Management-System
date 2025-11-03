@@ -5,7 +5,7 @@
     var serialNo = 1; 
 }
 
-<h2>Employees Created By Me</h2>
+<h2>Employees List</h2>
 
 @if (Model != null && Model.Any())
 {
@@ -46,9 +46,14 @@
                     </td>
                     <td>
                         <a asp-action="Edit"
-                           asp-route-id="@emp.EmployeeId"
+                           asp-route-id="@emp.EncSystemGeneratedEmployeeId"
                            class="btn btn-sm btn-primary">
                             Update
+                        </a>
+                        <a asp-action="ResetPassword"
+                           asp-route-id="@emp.EncSystemGeneratedEmployeeId"
+                           class="btn btn-sm btn-primary">
+                            Reset Password
                         </a>
                     </td>
                 </tr>
