@@ -194,6 +194,26 @@
         </div>
     }
 
+    <!-- Escort Details -->
+    @if (Model?.EscortAssignment != null && Model?.EscortAssignment?.EscortEmployee != null)
+    {
+        <div class="section">
+            <h4>Escort Details</h4>
+            <table>
+                <tr>
+                    <th>Name</th>
+                    <td>@Model?.EscortAssignment?.EscortEmployee?.Name</td>
+                    <th>Employee ID</th>
+                    <td>@Model?.EscortAssignment?.EscortEmployee?.EmployeeId</td>
+                    <th>Designation</th>
+                    <td>@Model?.EscortAssignment?.EscortEmployee?.Designation</td>
+                    <th>Contact</th>
+                    <td>@Model?.EscortAssignment?.EscortEmployee?.ContactInformation</td>
+                </tr>
+            </table>
+        </div>
+    }
+
     <!-- Visitor Details -->
     @if (Model.Visitors?.Any() == true)
     {

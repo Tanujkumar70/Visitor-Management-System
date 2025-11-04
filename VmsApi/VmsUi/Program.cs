@@ -1,7 +1,16 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using NToastNotify;
+using Serilog;
+using VmsUi.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Host.UseSerilog((context, services, configuration) => configuration
+    .ReadFrom.Configuration(context.Configuration)
+    .ReadFrom.Services(services)
+    .Enrich.FromLogContext()
+    .WriteTo.Console()
+    .WriteTo.File("logs/request-log-.txt", rollingInterval: RollingInterval.Day));
 
 // Add services to the container
 builder.Services.AddControllersWithViews();
@@ -45,6 +54,7 @@ builder.Services.AddHttpClient<VmsUi.Services.VisitRequestApiService>();
 
 var app = builder.Build();
 
+app.UseMiddleware<RequestResponseLoggingMiddleware>();
 // Configure middleware
 if (app.Environment.IsDevelopment())
 {

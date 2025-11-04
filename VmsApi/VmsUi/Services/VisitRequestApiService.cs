@@ -18,16 +18,19 @@ namespace VmsUi.Services
         private readonly HttpClient _httpClient;
         private readonly string _apiBaseUrl;
         private readonly IHttpContextAccessor _httpContextAccessor;
+        private readonly ILogger<VisitRequestApiService> _logger;
 
-        public VisitRequestApiService(HttpClient httpClient, IConfiguration configuration, IHttpContextAccessor httpContextAccessor)
+        public VisitRequestApiService(HttpClient httpClient, IConfiguration configuration, IHttpContextAccessor httpContextAccessor, ILogger<VisitRequestApiService> logger)
         {
             _httpClient = httpClient;
             _apiBaseUrl = configuration.GetValue<string>("ApiSettings:BaseUrl")?.TrimEnd('/');
             _httpClient.Timeout = TimeSpan.FromSeconds(300);
             _httpContextAccessor = httpContextAccessor;
+            _logger= logger;
         }
         public async Task<T> PostAsync<T>(string endpoint, HttpContent content)
-        {           
+        {
+            _logger.LogInformation("API Method: POST " + Environment.NewLine + endpoint);
             var response = await _httpClient.PostAsync($"{_apiBaseUrl}/{endpoint}", content);
             await EnsureSuccessStatusCode(response);
             var jsonContent = await response.Content.ReadAsStringAsync();
@@ -36,6 +39,7 @@ namespace VmsUi.Services
 
         public async Task<T> PutAsync<T>(string endpoint, HttpContent content)
         {
+            _logger.LogInformation("API Method: POST " + Environment.NewLine + endpoint);
             var response = await _httpClient.PutAsync($"{_apiBaseUrl.TrimEnd('/')}/{endpoint.TrimStart('/')}", content);
             await EnsureSuccessStatusCode(response);
             var jsonContent = await response.Content.ReadAsStringAsync();
@@ -45,7 +49,8 @@ namespace VmsUi.Services
 
 
         public async Task<T> GetAsync<T>(string endpoint)
-        {            
+        {
+            _logger.LogInformation("API Method: GET " + Environment.NewLine + endpoint);
             var response = await _httpClient.GetAsync($"{_apiBaseUrl}/{endpoint}");
             await EnsureSuccessStatusCode(response);
             var jsonContent = await response.Content.ReadAsStringAsync();

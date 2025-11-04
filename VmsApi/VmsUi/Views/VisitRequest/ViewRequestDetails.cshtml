@@ -95,6 +95,31 @@
                 </div>
             }
 
+        <hr class="mt-4 mb-4" />
+
+        <!-- Escort Employee -->
+        @if (Model?.EscortAssignment != null && Model?.EscortAssignment?.EscortEmployee != null)
+        {
+            <h4 class="text-center mb-3">Escort Details</h4>
+            <div class="row mb-3">
+                <div class="col-md-3">
+                    <label>Name</label>
+                    <input type="text" class="form-control" value="@Model?.EscortAssignment?.EscortEmployee?.Name" readonly />
+                </div>
+                <div class="col-md-3">
+                    <label>Employee ID</label>
+                    <input type="text" class="form-control" value="@Model?.EscortAssignment?.EscortEmployee?.EmployeeId" readonly />
+                </div>
+                <div class="col-md-3">
+                    <label>Designation</label>
+                    <input type="text" class="form-control" value="@Model?.EscortAssignment?.EscortEmployee?.Designation" readonly />
+                </div>
+                <div class="col-md-3">
+                    <label>Contact</label>
+                    <input type="text" class="form-control" value="@Model?.EscortAssignment?.EscortEmployee?.ContactInformation" readonly />
+                </div>
+            </div>
+        }
 
             <hr class="mt-4 mb-4" />
 
