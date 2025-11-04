@@ -47,6 +47,13 @@
                                                    name="Password" placeholder="Password" required />
                                         </div>
                                         <div class="form-group">
+                                            <img src="@ViewData["CaptchaImage"]" alt="CAPTCHA Image" class="w-50 rounded" />
+                                        </div>
+                                        <div class="form-group">
+                                            <input type="text" class="form-control form-control-user"
+                                                   name="Captcha" id="InputCaptcha" placeholder="Enter Captcha" required />                                            
+                                        </div>
+                                        <div class="form-group">
                                             <div class="custom-control custom-checkbox small">
                                                 <input type="checkbox" class="custom-control-input" id="customCheck" />
                                                 <label class="custom-control-label" for="customCheck">Remember Me</label>
@@ -71,10 +78,10 @@
                                             <div class="text-center text-danger small">@ViewData["ErrorMessage"]</div>
                                         }
                                     </form>
-                                    <hr>
+                                   @*  <hr>
                                     <div class="text-center">
                                         <a class="small" href="#">Forgot Password?</a>
-                                    </div>
+                                    </div> *@
                                 </div>
                             </div>
                         </div>

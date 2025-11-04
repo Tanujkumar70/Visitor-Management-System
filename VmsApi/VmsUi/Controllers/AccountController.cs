@@ -6,6 +6,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Newtonsoft.Json.Linq;
 using NToastNotify;
+using System.Drawing;
+using System.Drawing.Imaging;
 using System.Reflection;
 using System.Security.Claims;
 using System.Text.Json;
@@ -14,6 +16,8 @@ using Vms.Helper;
 using Vms.Models.DTO;
 using VmsUi.Filters;
 using VmsUi.Services;
+using static System.Net.Mime.MediaTypeNames;
+using Font = System.Drawing.Font;
 
 
 namespace VmsUi.Controllers
@@ -46,7 +50,7 @@ namespace VmsUi.Controllers
                 }
                 return RedirectToAction("Index", "Dashboard");
             }
-
+            GenerateCaptcha();
             ViewData["returnUrl"] = returnUrl;
             return View();
         }
@@ -58,9 +62,30 @@ namespace VmsUi.Controllers
         {
             try
             {
+                if (string.IsNullOrEmpty(loginRequest.Captcha))
+                {
+                    ViewData["ErrorMessage"] = "Please enter Captcha";
+                    GenerateCaptcha();
+                    return View(loginRequest);
+                }
+
                 if (string.IsNullOrEmpty(loginRequest.EmployeeId) || string.IsNullOrEmpty(loginRequest.Password))
                 {
                     ViewData["ErrorMessage"] = "Please enter both a username and a password.";
+                    GenerateCaptcha();
+                    return View(loginRequest);
+                }
+
+                if (!ModelState.IsValid)
+                {
+                    GenerateCaptcha();
+                    return View(loginRequest);
+                }
+
+                if (!ValidateCaptcha(loginRequest.Captcha))
+                {
+                    ModelState.AddModelError("Captcha", "CAPTCHA validation failed.");
+                    GenerateCaptcha();
                     return View(loginRequest);
                 }
 
@@ -109,6 +134,7 @@ namespace VmsUi.Controllers
                 ViewBag.Facilities = await _visitRequestApiService.GetFacilitiesAsync();
 
                 ModelState.AddModelError(string.Empty, "Invalid username or password. Please try again.");
+                GenerateCaptcha();
                 return View(loginRequest);
 
             }
@@ -116,17 +142,19 @@ namespace VmsUi.Controllers
             {
                 ModelState.AddModelError(string.Empty, "Login failed. Please check your Employee ID and Password.");
                 //_toastNotification.AddErrorToastMessage("Login failed. Please check your Employee ID and Password.");
+                GenerateCaptcha();
                 return View(loginRequest);
                 
             }
             catch (ApiException)
             {
                 _toastNotification.AddErrorToastMessage("Failed to process. Please try again.");
+                GenerateCaptcha();
                 return RedirectToAction("Index", "Account");
             }
         }
 
-        // ✅ Logout - allow anonymous so redirect always works
+       
         [HttpGet]
         //[AllowAnonymous]
         [Authorize]
@@ -140,7 +168,7 @@ namespace VmsUi.Controllers
             return RedirectToAction("Index", "Account");
         }
 
-        // ✅ AccessDenied - allow anonymous
+      
         [HttpGet]
         [AllowAnonymous]
         public IActionResult AccessDenied()
@@ -156,6 +184,8 @@ namespace VmsUi.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize]
         public async Task<IActionResult> ChangePassword(EmployeeUpdatePasswordDto employeeUpdatePasswordDto)
         {
             try
@@ -163,6 +193,7 @@ namespace VmsUi.Controllers
                 if (employeeUpdatePasswordDto.ConfirmPassword != employeeUpdatePasswordDto.NewPassword)
                 {
                     ModelState.AddModelError("NewPassMatch", "New Password not match with confirm password.");
+                    return View();
                 }
 
 
@@ -197,5 +228,61 @@ namespace VmsUi.Controllers
 
         }
 
+        #region "Captcha Logics"
+        /*
+            1. Genereate Random Alphanumeric Text.
+            2. Store the Random Text into Session.
+            3. Generate an image from the Random text which is stored in a byte array.
+            4. The Byte Array is then converted into a string in order to embed ointo HTML directly.
+            5. Store this string into ViewData so that it can be used in the Login View.
+         */
+        private void GenerateCaptcha()
+        {
+            string captchaText = GenerateRandomText();
+            HttpContext.Session.SetString("Captcha", captchaText);
+
+            // Generate Captcha image
+            byte[] captchaBytes = GenerateImage(captchaText);
+            string base64Captcha = Convert.ToBase64String(captchaBytes);
+            ViewData["CaptchaImage"] = "data:image/jpeg;base64," + base64Captcha;
+        }
+
+        private bool ValidateCaptcha(string captchaText)
+        {
+            string storedCaptcha = HttpContext.Session.GetString("Captcha");
+            return !string.IsNullOrEmpty(storedCaptcha) && captchaText.Equals(storedCaptcha, StringComparison.Ordinal);
+        }
+
+        private string GenerateRandomText()
+        {
+            Random rand = new Random();
+            const string chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz0123456789";
+            return new string(Enumerable.Repeat(chars, 6).Select(s => s[rand.Next(s.Length)]).ToArray());
+            //return "Jai Shree Ram";
+        }
+
+        private byte[] GenerateImage(string text)
+        {
+            using (Bitmap bmp = new Bitmap(200, 50))
+            {
+                using (Graphics g = Graphics.FromImage(bmp))
+                {
+                    g.Clear(Color.LightGray); // Canvas
+                    Font font = new Font("Arial", 20, FontStyle.Italic);
+                    g.DrawString(text, font, Brushes.Blue, new PointF(10, 10));//Text
+                    SizeF textSize = g.MeasureString(text, font);
+
+                    // Draw a line through the text
+                    g.DrawLine(Pens.Black, new PointF(10, 10 + textSize.Height / 2), new PointF(10 + textSize.Width, 10 + textSize.Height / 2));
+
+                    using (MemoryStream ms = new MemoryStream())
+                    {
+                        bmp.Save(ms, ImageFormat.Jpeg);
+                        return ms.ToArray();
+                    }
+                }
+            }
+        }
+        #endregion
     }
 }

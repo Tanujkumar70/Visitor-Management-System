@@ -15,5 +15,8 @@ namespace Vms.Models.DTO
 
         [Required]
         public string Password { get; set; }
+
+        [Required]
+        public string Captcha { get; set; }
     }
 }

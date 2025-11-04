@@ -29,6 +29,7 @@
     <PackageReference Include="NToastNotify" Version="8.0.0" />
     <PackageReference Include="Serilog.AspNetCore" Version="9.0.0" />
     <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+    <PackageReference Include="System.Drawing.Common" Version="9.0.10" />
     <PackageReference Include="toastr" Version="2.1.1" />
   </ItemGroup>
 
