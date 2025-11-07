@@ -480,8 +480,8 @@ INSERT INTO "NEWGP"."ROLEPERMISSION" (ROLEID, PERMISSIONID) VALUES ('5', '9')
 -- ======================================================================
 
 -- 1. Insert into FACILITY (Parent table for EMPLOYEE)
-INSERT INTO FACILITY (FacilityID, FacilityName, FacilityAddress) VALUES (101, 'Main Campus', '123 Tech Drive, Silicon Valley');
-INSERT INTO FACILITY (FacilityID, FacilityName, FacilityAddress) VALUES (102, 'Warehouse', '456 Industrial Way, Logistics City');
+INSERT INTO FACILITY (FacilityID, FacilityName, FacilityAddress) VALUES (101, 'Tehri Complex', '123 Tech Drive, Silicon Valley');
+INSERT INTO FACILITY (FacilityID, FacilityName, FacilityAddress) VALUES (102, 'Khurja STPP', '456 Industrial Way, Logistics City');
 COMMIT; -- Commit after inserting parent data
 
 -- 2. Insert into DEPARTMENT (Parent table for EMPLOYEEDEPARTMENT)
@@ -500,13 +500,13 @@ COMMIT;
 -- We'll use the EmployeeID (string) for identification and assume SystemGeneratedEmployeeID
 -- will be 1, 2, 3, 4, 5, 6, 7 in order of insertion.
 
-INSERT INTO EMPLOYEE (EmployeeID, Name, Designation, ContactInformation, AlternateContactInformation, FacilityID, PasswordHash, IsActive) VALUES ('E001', 'Alice Johnson', 'Software Engineer', 'alice.j@company.com', '111-222-3333', 101, 'hash_alice', 1); -- Employee (SystemGeneratedEmployeeID=1)
-INSERT INTO EMPLOYEE (EmployeeID, Name, Designation, ContactInformation, AlternateContactInformation, FacilityID, PasswordHash, IsActive) VALUES ('E002', 'Bob Williams', 'Head of Marketing', 'bob.w@company.com', '444-555-6666', 101, 'hash_bob', 1);   -- HOD (SystemGeneratedEmployeeID=2)
-INSERT INTO EMPLOYEE (EmployeeID, Name, Designation, ContactInformation, AlternateContactInformation, FacilityID, PasswordHash, IsActive) VALUES ('E003', 'Carol Davis', 'Facility Admin', 'carol.d@company.com', '777-888-9999', 102, 'hash_carol', 1); -- Facility Admin (SystemGeneratedEmployeeID=3)
-INSERT INTO EMPLOYEE (EmployeeID, Name, Designation, ContactInformation, AlternateContactInformation, FacilityID, PasswordHash, IsActive) VALUES ('E004', 'David Brown', 'Security Officer L1', 'david.b@company.com', '123-123-1234', 101, 'hash_david', 1); -- Security Desk 1 (SystemGeneratedEmployeeID=4)
-INSERT INTO EMPLOYEE (EmployeeID, Name, Designation, ContactInformation, AlternateContactInformation, FacilityID, PasswordHash, IsActive) VALUES ('E005', 'Eve Green', 'Security Officer L2', 'eve.g@company.com', '456-456-4567', 101, 'hash_eve', 1);   -- Security Desk 2 (SystemGeneratedEmployeeID=5)
-INSERT INTO EMPLOYEE (EmployeeID, Name, Designation, ContactInformation, AlternateContactInformation, FacilityID, PasswordHash, IsActive) VALUES ('E006', 'Frank White', 'Super Administrator', 'frank.w@company.com', '789-789-7890', 101, 'hash_frank', 1); -- Super Administrator (SystemGeneratedEmployeeID=6)
-INSERT INTO EMPLOYEE (EmployeeID, Name, Designation, ContactInformation, AlternateContactInformation, FacilityID, PasswordHash, IsActive) VALUES ('E007', 'Grace Black', 'Application Admin', 'grace.b@company.com', '321-321-3210', 102, 'hash_grace', 1); -- Facility-based App Admin (SystemGeneratedEmployeeID=7)
+INSERT INTO EMPLOYEE (EmployeeID, Name, Designation, ContactInformation, AlternateContactInformation, FacilityID, PasswordHash, IsActive) VALUES ('E001', 'Alice Johnson', 'Software Engineer', 'alice.j@company.com', '111-222-3333', 101, '$2a$11$3.EvdMQ0zVbunhkd7w2hIuj5dWIB5o/hgntWIaX27LtCQ40SgD5ty', 1); -- Employee (SystemGeneratedEmployeeID=1)
+INSERT INTO EMPLOYEE (EmployeeID, Name, Designation, ContactInformation, AlternateContactInformation, FacilityID, PasswordHash, IsActive) VALUES ('E002', 'Bob Williams', 'Head of Marketing', 'bob.w@company.com', '444-555-6666', 101, '$2a$11$4z0/h0o8VV1uadJ7SgSJsuOPajdZzAFzMk5QUCuRHa2OdKM1hP8eW', 1);   -- HOD (SystemGeneratedEmployeeID=2)
+INSERT INTO EMPLOYEE (EmployeeID, Name, Designation, ContactInformation, AlternateContactInformation, FacilityID, PasswordHash, IsActive) VALUES ('E003', 'Carol Davis', 'Facility Admin', 'carol.d@company.com', '777-888-9999', 101, '$2a$11$S1TmqC/C73mVS/ILZLenXOyCQFs3Otvq4ytbrwU4kAjgq9Xb1601i', 1); -- Facility Admin (SystemGeneratedEmployeeID=3)
+INSERT INTO EMPLOYEE (EmployeeID, Name, Designation, ContactInformation, AlternateContactInformation, FacilityID, PasswordHash, IsActive) VALUES ('E004', 'David Brown', 'Security Officer L1', 'david.b@company.com', '123-123-1234', 101, '$2a$11$vmUm4sidHvnKi0dMIgwTK.mVUchl7Ov7LEqvNh7mNEvQHzerouS3y', 1); -- Security Desk 1 (SystemGeneratedEmployeeID=4)
+INSERT INTO EMPLOYEE (EmployeeID, Name, Designation, ContactInformation, AlternateContactInformation, FacilityID, PasswordHash, IsActive) VALUES ('E005', 'Eve Green', 'Security Officer L2', 'eve.g@company.com', '456-456-4567', 101, '$2a$11$CNvTiSLEnz0GxweWeZRfMupOSyKV/cx6l/JDfr/1DWrSrc2aA1cHu', 1);   -- Security Desk 2 (SystemGeneratedEmployeeID=5)
+INSERT INTO EMPLOYEE (EmployeeID, Name, Designation, ContactInformation, AlternateContactInformation, FacilityID, PasswordHash, IsActive) VALUES ('E006', 'Frank White', 'Super Administrator', 'frank.w@company.com', '789-789-7890', 101, '$2a$11$WGsesIWBJ0SUwKedXaRgzO5wjK0kyJZ6JvTzRAAsHwCKLvtGNxAGu', 1); -- Super Administrator (SystemGeneratedEmployeeID=6)
+INSERT INTO EMPLOYEE (EmployeeID, Name, Designation, ContactInformation, AlternateContactInformation, FacilityID, PasswordHash, IsActive) VALUES ('E007', 'Grace Black', 'Application Admin', 'grace.b@company.com', '321-321-3210', 101, '$2a$11$abbH.5rktn8sndSaraitJu36IWwFQ1sYKAej1jWrQ3RYHQV8kTmCe', 1); -- Facility-based App Admin (SystemGeneratedEmployeeID=7)
 
 
 -- 5. Assign Employees to Roles (USERROLE)

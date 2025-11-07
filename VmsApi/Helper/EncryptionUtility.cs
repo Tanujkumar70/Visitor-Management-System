@@ -10,6 +10,28 @@ namespace Vms.Helper
 {
     public class EncryptionUtility
     {
+        //public static string Encrypt(string plainText)
+        //{
+        //    // ... (Encryption logic remains the same) ...
+
+        //    using (MemoryStream msEncrypt = new MemoryStream())
+        //    {
+        //        // ... (CryptoStream logic remains the same) ...
+
+        //        // 1. Get the standard Base64 string
+        //        string standardBase64 = Convert.ToBase64String(msEncrypt.ToArray());
+
+        //        // 2. Convert to URL-safe format (Base64URL)
+        //        string urlSafe = standardBase64
+        //            .Replace('+', '-')   // Replace '+' with '-'
+        //            .Replace('/', '_')   // Replace '/' with '_'
+        //            .TrimEnd('=');       // Remove padding '='
+
+        //        // Return the secure, URL-safe string
+        //        return urlSafe;
+        //    }
+        //}
+
         public static string Encrypt(string plainText)
         {
             using (Aes aesAlg = Aes.Create())
@@ -27,8 +49,7 @@ namespace Vms.Helper
                         {
                             swEncrypt.Write(plainText);
                         }
-                    }
-
+                    }                    
                     return HttpUtility.UrlEncode(Convert.ToBase64String(msEncrypt.ToArray()));
                 }
             }
