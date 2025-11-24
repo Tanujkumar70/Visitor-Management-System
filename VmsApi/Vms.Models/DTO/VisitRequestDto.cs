@@ -10,11 +10,17 @@ namespace Vms.Models.DTO
 {
     public abstract class VisitRequestBasePropertiesDto
     {
-        [MinLength(5,ErrorMessage ="Minimum 5 Characters required")]
+        [Required(ErrorMessage = "Purpose of visit is required.")]
+        [MinLength(5, ErrorMessage = "Minimum 5 Characters required")]
+        [RegularExpression(@"^[A-Za-z\s]+$", ErrorMessage = "Purpose of visit can contain only letters, or space.")]
         public string PurposeOfVisit { get; set; }
         public DateTime DateOfVisit { get; set; }
         public DateTime? TimeOfVisitStart { get; set; }
         public DateTime? TimeOfVisitEnd { get; set; }
+
+        // [Required(ErrorMessage = " EmergencyContactInfo Number is required.")]
+        [RegularExpression(@"^\d{10}$", ErrorMessage = "Invalid Emergency Contact Number.")]
+        [Display(Name = "Mobile Number")]
         public string? EmergencyContactInfo { get; set; }
         public string? Remarks { get; set; }
         public int DepartmentId { get; set; }
@@ -28,6 +34,9 @@ namespace Vms.Models.DTO
 
     // --- Input DTOs (for creating/updating data) ---
 
+
+
+
     /// <summary>
     /// DTO for creating a new visit request. Contains all necessary input fields.
     /// </summary>
@@ -35,13 +44,13 @@ namespace Vms.Models.DTO
     {
         [Required]
         [MinLength(1, ErrorMessage = "At least one visitor is required.")]
-        public List<VisitorInputDto> Visitors { get; set; } = new List<VisitorInputDto>();
+        public List<VisitorInputDto?>Visitors { get; set; } = new List<VisitorInputDto>();
 
         // Escort assignment might be optional on creation, or mandatory based on business rules.
         // If optional, it can be null.
         public EscortAssignmentInputDto EscortAssignment { get; set; }
 
-        
+
         // Vehicle details might be optional on creation.
         public VehicleDetailsDto? VehicleDetails { get; set; } // Reusable for input/output if structure is same
     }
@@ -85,9 +94,13 @@ namespace Vms.Models.DTO
         public VehicleDetailsDto VehicleDetails { get; set; } // Reusable for input/output
         public List<ApprovalHistoryDto> ApprovalHistory { get; set; } = new List<ApprovalHistoryDto>();
 
-        public string EncRequestId { get { 
+        public string EncRequestId
+        {
+            get
+            {
                 return EncryptionUtility.Encrypt(RequestId.ToString());
-            } }
+            }
+        }
 
         //public string DecRequestId
         //{

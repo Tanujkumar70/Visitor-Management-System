@@ -18,14 +18,14 @@
             </div>
             <div class="row">
                 <div class="col-md-6">
-                    <div class="form-group"><label>Purpose of Visit <span class="text-danger">*</span></label><input type="text" class="form-control" name="PurposeOfVisit" maxlength="100" required></div>
-                    <div class="form-group"><label>Date of Visit <span class="text-danger">*</span></label><input type="date" class="form-control" name="DateOfVisit" required></div>
-                    <div class="form-group"><label>Time of Visit <span class="text-danger"></span></label><input type="time" class="form-control" name="TimeOfVisitStart"></div>
+                    <div class="form-group"><label>Purpose of Visit <span class="text-danger">*</span></label><input type="text" class="form-control"  name="PurposeOfVisit" maxlength="100" value="@Model.PurposeOfVisit" required></div>
+                    <div class="form-group"><label>Date of Visit <span class="text-danger">*</span></label><input type="date" class="form-control" name="DateOfVisit" value="@Model.DateOfVisit" required></div>
+                    <div class="form-group"><label>Time of Visit <span class="text-danger"></span></label><input type="time" class="form-control" name="TimeOfVisitStart"  value="@Model.TimeOfVisitStart"></div>
                 </div>
                 <div class="col-md-6">
                     <div class="form-group">
                         <label for="targetFacility">Target Facility <span class="text-danger">*</span></label>
-                        <select asp-for="FacilityId" class="form-control" required>
+                        <select asp-for="FacilityId" value="@Model.FacilityId" class="form-control" required>
                             <option value="">-- Select a Facility --</option>
                             @if (facilities != null)
                             {
@@ -38,18 +38,18 @@
                     </div>
                     <div class="form-group">
                         <label>Place of Visit <span class="text-danger">*</span></label>
-                        <select class="form-control" name="PlaceOfVisit" required>
+                        <select class="form-control" value="@Model.PlaceOfVisit" name="PlaceOfVisit" required>
                             <option value="">-- Select Place --</option>
                             <option value="Koteshwar Dam">Koteshwar Dam</option>
                             <option value="Tehri Power House">Tehri Power House</option>
                             <option value="Khurja Thermal Plant">Khurja Thermal Plant</option>
                         </select>
                     </div>
-                    <div class="form-group"><label>Remarks <span class="text-danger"> </span></label><input type="text" class="form-control" name="Remarks" maxlength="100"></div>
+                    <div class="form-group"><label>Remarks <span class="text-danger"> </span></label><input type="text" class="form-control" name="Remarks" maxlength="100" value="@Model.Remarks"  ></div>
                 </div>
             </div>
             <div class="row">
-                <div class="col-md-6"><div class="form-group"><label>Emergency Contact (Optional)</label><input type="text" class="form-control" maxlength="15" name="EmergencyContactInfo"></div></div>
+                <div class="col-md-6"><div class="form-group"><label>Emergency Contact (Optional)</label><input type="text" class="form-control" maxlength="10" name="EmergencyContactInfo" value="@Model.EmergencyContactInfo"></div></div>
             </div>
 
             <hr class="mt-4 mb-1" />
@@ -64,7 +64,7 @@
                                name="EscortAssignment.Name"
                                id="escortName"
                                placeholder="Type at least 4 letters..."
-                               required />
+                               required  />
                     </div>
                 </div>
 
@@ -74,7 +74,7 @@
                         <label>Employee ID</label>
                         <input type="text" class="form-control" name="ID" id="escortEmployeeId" readonly />
                         <!-- Hidden field for posting System Generated ID -->
-                        <input type="hidden" name="EscortAssignment.EscortEmployeeID" id="escortSystemId" />
+                        <input type="hidden" name="EscortAssignment.EscortEmployeeID" id="escortSystemId"   />
                     </div>
                 </div>
             </div>
@@ -87,13 +87,13 @@
                     <div class="col-md-4">
                         <div class="form-group">
                             <label>Visitor Name <span class="text-danger visitor-required"></span></label>
-                            <input type="text" class="form-control visitor-field" id="visitorName">
+                            <input type="text" class="form-control visitor-field" id="visitorName" name="visitorName" maxlength="100"  >
                         </div>
                     </div>
                     <div class="col-md-4">
                         <div class="form-group">
                             <label>Contact No <span class="text-danger visitor-required"></span></label>
-                            <input type="text" class="form-control visitor-field" id="visitorContact">
+                            <input type="text" class="form-control visitor-field" id="visitorContact" name="visitorContact" maxlength="10">
                         </div>
                     </div>
                     <div class="col-md-4">
@@ -112,19 +112,19 @@
                     <div class="col-md-4">
                         <div class="form-group">
                             <label>Visitor Address <span class="text-danger visitor-required"></span></label>
-                            <textarea class="form-control visitor-field" id="visitorAddress" rows="1"></textarea>
+                            <textarea class="form-control visitor-field" id="visitorAddress" rows="1" name="visitorAddress" maxlength="100"></textarea>
                         </div>
                     </div>
                     <div class="col-md-4">
                         <div class="form-group">
                             <label>Nationality <span class="text-danger visitor-required"></span></label>
-                            <input type="text" class="form-control visitor-field" id="visitorNationality">
+                            <input type="text" class="form-control visitor-field" id="visitorNationality" name="visitorNationality" maxlength="50" >
                         </div>
                     </div>
                     <div class="col-md-4">
                         <div class="form-group">
                             <label>Email</label>
-                            <input type="email" class="form-control" id="visitorEmail">
+                            <input type="email" class="form-control" id="visitorEmail" name="visitorEmail" maxlength="20" >
                         </div>
                     </div>
                 </div>
@@ -134,7 +134,7 @@
                     <div class="col-md-4">
                         <div class="form-group">
                             <label>ID Card Type <span class="text-danger visitor-required"></span></label>
-                            <select class="form-control visitor-field" id="visitorIdType">
+                            <select class="form-control visitor-field" id="visitorIdType" >
                                 <option>Aadhar Card</option>
                                 <option>Voter ID</option>
                                 <option>Driving License</option>
@@ -147,7 +147,7 @@
                     <div class="col-md-4">
                         <div class="form-group">
                             <label>ID No <span class="text-danger visitor-required"></span></label>
-                            <input type="text" class="form-control visitor-field" id="visitorIdNumber">
+                            <input type="text" class="form-control visitor-field" id="visitorIdNumber" name="visitorIdNumber" maxlength="20" >
                         </div>
                     </div>
                     <div class="col-md-4">
@@ -172,7 +172,7 @@
                     <div class="col-md-4">
                         <div class="form-group">
                             <label for="vehicleType">Vehicle Type <span class="text-danger">*</span></label>
-                            <select class="form-control vehicle-field" name="VehicleDetails.VehicleType" id="vehicleType" required>
+                            <select class="form-control vehicle-field" name="VehicleDetails.VehicleType" id="vehicleType"  >
                                 <option value="">-- Select --</option>
                                 <option value="SelfDrive">Self Drive</option>
                                 <option value="Taxi">Taxi</option>
@@ -185,7 +185,7 @@
                     <div class="col-md-4" id="vehno">
                         <div class="form-group">
                             <label for="vehicleNumber">Vehicle No <span class="text-danger vehicle-required">*</span></label>
-                            <input type="text" class="form-control vehicle-field" name="VehicleDetails.VehicleNumber" id="vehicleNumber" />
+                            <input type="text" class="form-control vehicle-field" name="VehicleDetails.VehicleNumber" id="vehicleNumber" maxlength="50" >
                         </div>
                     </div>
 
@@ -193,29 +193,29 @@
                     <div class="col-md-4">
                         <div class="form-group">
                             <label for="driverName">Driver Name <span class="text-danger vehicle-required">*</span></label>
-                            <input type="text" class="form-control vehicle-field" name="VehicleDetails.DriverName" id="driverName" />
+                            <input type="text" class="form-control vehicle-field" name="VehicleDetails.DriverName" id="driverName" maxlength="20"  />
                         </div>
                     </div>
-                </div>
+                </div>     
 
                 <!-- Driver Contact + License + RC -->
                 <div class="row vehicle-uploads">
                     <div class="col-md-4">
                         <div class="form-group">
                             <label for="driverContact">Driver Contact <span class="text-danger vehicle-required">*</span></label>
-                            <input type="text" class="form-control vehicle-field" name="VehicleDetails.DriverContactNumber" id="driverContact" maxlength="15" />
+                            <input type="text" class="form-control vehicle-field" name="VehicleDetailsDriverContactNumber" id="driverContact" maxlength="15"  />
                         </div>
                     </div>
                     <div class="col-md-4 driver-photo-upload">
                         <div class="form-group">
                             <label for="drivingLicense">Driving Licence Upload <span class="text-danger vehicle-required">*</span></label>
-                            <input type="file" class="form-control-file vehicle-field" name="VehicleDetails.DrivingLicense" id="drivingLicense" accept=".jpg,.jpeg,.png,.pdf" />
+                            <input type="file" class="form-control-file vehicle-field" name="VehicleDetails.DrivingLicense"  id="drivingLicense" accept=".jpg,.jpeg,.png,.pdf" />
                         </div>
                     </div>
                     <div class="col-md-4 rc-upload">
                         <div class="form-group">
                             <label for="vehicleRc">RC Upload <span class="text-danger vehicle-required">*</span></label>
-                            <input type="file" class="form-control-file vehicle-field" name="VehicleDetails.VehicleRC" id="vehicleRc" accept=".jpg,.jpeg,.png,.pdf" />
+                            <input type="file" class="form-control-file vehicle-field" name="VehicleDetails.VehicleRC"  id="vehicleRc" accept=".jpg,.jpeg,.png,.pdf" />
                         </div>
                     </div>
                 </div>
@@ -226,7 +226,7 @@
                     <div class="col-md-4" id="taxiFields" style="display: none;">
                         <div class="form-group">
                             <label for="taxiCompanyName">Taxi Company Name</label>
-                            <input type="text" class="form-control vehicle-field" name="VehicleDetails.TaxiCompanyName" id="taxiCompanyName" />
+                            <input type="text" class="form-control vehicle-field" name="VehicleDetails.TaxiCompanyName"  id="taxiCompanyName" />
                         </div>
                         <div class="form-group">
                             <label for="taxiDriverIdProof">Taxi Driver ID Proof <span class="text-danger vehicle-required">*</span></label>
@@ -238,7 +238,7 @@
                     <div class="col-md-4" id="companyVehicleFields" style="display: none;">
                         <div class="form-group">
                             <label for="companyVehicleDetails">Company Vehicle Details</label>
-                            <textarea class="form-control" name="VehicleDetails.CompanyVehicleOtherDetails" id="companyVehicleDetails" rows="3"></textarea>
+                            <textarea class="form-control" name="VehicleDetails.CompanyVehicleOtherDetails" id="companyVehicleDetails" rows="3"  ></textarea>
                         </div>
                     </div>
 
@@ -246,7 +246,7 @@
                     <div class="col-md-4 other-docs-upload">
                         <div class="form-group">
                             <label for="otherDocs">Other Docs (Optional)</label>
-                            <input type="file" class="form-control-file" name="VehicleDetails.OtherDocs" id="otherDocs" accept=".jpg,.jpeg,.png,.pdf" />
+                            <input type="file" class="form-control-file" name="VehicleDetails.OtherDocs"  id="otherDocs" accept=".jpg,.jpeg,.png,.pdf" />
                         </div>
                     </div>
                 </div>
