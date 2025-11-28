@@ -156,6 +156,10 @@ namespace VmsApi.Controllers
         {
             try
             {
+                if (!ModelState.IsValid)
+                {
+                    return BadRequest(ModelState);
+                }
                 var hodEmployeeId = GetCurrentEmployeeSystemGeneratedId();
                 var success = await _visitRequestService.ApproveVisitRequestByHodAsync(actionDto, hodEmployeeId);
                 if (success)
@@ -195,6 +199,10 @@ namespace VmsApi.Controllers
         {
             try
             {
+                if (!ModelState.IsValid)
+                {
+                    return BadRequest(ModelState);
+                }
                 var hodEmployeeId = GetCurrentEmployeeSystemGeneratedId();
                 var success = await _visitRequestService.RejectVisitRequestByHodAsync(actionDto, hodEmployeeId);
                 if (success)
@@ -234,6 +242,10 @@ namespace VmsApi.Controllers
         {
             try
             {
+                if (!ModelState.IsValid)
+                {
+                    return BadRequest(ModelState);
+                }
                 var facilityAdminId = GetCurrentEmployeeSystemGeneratedId();
                 var success = await _visitRequestService.ApproveVisitRequestByFacilityAdminAsync(actionDto, facilityAdminId);
                 if (success)
@@ -267,7 +279,11 @@ namespace VmsApi.Controllers
         public async Task<IActionResult> RejectVisitRequestByFacilityAdmin([FromBody] ApprovalActionDto actionDto)
         {
             try
-            {                
+            {
+                if (!ModelState.IsValid)
+                {
+                    return BadRequest(ModelState);
+                }
                 var facilityAdminId = GetCurrentEmployeeSystemGeneratedId();
                 var success = await _visitRequestService.RejectVisitRequestByFacilityAdminAsync(actionDto, facilityAdminId);
                 if (success)
@@ -307,6 +323,10 @@ namespace VmsApi.Controllers
         {
             try
             {
+                if (!ModelState.IsValid)
+                {
+                    return BadRequest(ModelState);
+                }
                 var securityDesk1Id = GetCurrentEmployeeSystemGeneratedId();
                 var success = await _visitRequestService.CaptureVisitorPhotoAndForwardToSecurityDesk2Async(actionDto, securityDesk1Id);
                 if (success)
@@ -341,6 +361,10 @@ namespace VmsApi.Controllers
         {
             try
             {
+                if (!ModelState.IsValid)
+                {
+                    return BadRequest(ModelState);
+                }
                 var securityDesk1Id = GetCurrentEmployeeSystemGeneratedId();
                 var success = await _visitRequestService.RejectVisitRequestBySecurityDesk1Async(actionDto, securityDesk1Id);
                 if (success)
@@ -380,6 +404,10 @@ namespace VmsApi.Controllers
         {
             try
             {
+                if (!ModelState.IsValid)
+                {
+                    return BadRequest(ModelState);
+                }
                 var securityDesk2Id = GetCurrentEmployeeSystemGeneratedId();
                 var success = await _visitRequestService.ApproveVisitRequestBySecurityDesk2Async(actionDto, securityDesk2Id);
                 if (success)
@@ -414,6 +442,10 @@ namespace VmsApi.Controllers
         {
             try
             {
+                if (!ModelState.IsValid)
+                {
+                    return BadRequest(ModelState);
+                }
                 var securityDesk2Id = GetCurrentEmployeeSystemGeneratedId();
                 var success = await _visitRequestService.RejectVisitRequestBySecurityDesk2Async(actionDto, securityDesk2Id);
                 if (success)
@@ -452,6 +484,10 @@ namespace VmsApi.Controllers
         {
             try
             {
+                if (!ModelState.IsValid)
+                {
+                    return BadRequest(ModelState);
+                }
                 var approverEmployeeId = GetCurrentEmployeeSystemGeneratedId();
                 var success = await _visitRequestService.ReturnVisitRequestForClarificationAsync(actionDto, approverEmployeeId);
                 if (success)
@@ -490,6 +526,10 @@ namespace VmsApi.Controllers
         {
             try
             {
+                if (!ModelState.IsValid)
+                {
+                    return BadRequest(ModelState);
+                }
                 var requestingEmployeeId = GetCurrentEmployeeSystemGeneratedId();
                 //var success = await _visitRequestService.ResubmitVisitRequestAsync(id, updatedRequestDto, requestingEmployeeId);
                 //if (success)
@@ -527,6 +567,10 @@ namespace VmsApi.Controllers
         {
             try
             {
+                if (!ModelState.IsValid)
+                {
+                    return BadRequest(ModelState);
+                }
                 var requestingEmployeeId = GetCurrentEmployeeSystemGeneratedId();
                 var success = await _visitRequestService.CancelVisitRequestAsync(actionDto, requestingEmployeeId);
                 if (success)

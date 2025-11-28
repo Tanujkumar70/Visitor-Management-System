@@ -30,8 +30,9 @@ namespace VmsUi.Services
         }
         public async Task<T> PostAsync<T>(string endpoint, HttpContent content)
         {
-            _logger.LogInformation("API Method: POST " + Environment.NewLine + endpoint);
-            var response = await _httpClient.PostAsync($"{_apiBaseUrl}/{endpoint}", content);
+            string tempUrl = $"{_apiBaseUrl}/{endpoint}";
+            _logger.LogInformation("API Method: POST " + Environment.NewLine + tempUrl);
+            var response = await _httpClient.PostAsync(tempUrl, content);
             await EnsureSuccessStatusCode(response);
             var jsonContent = await response.Content.ReadAsStringAsync();
             return JsonSerializer.Deserialize<T>(jsonContent, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
@@ -39,8 +40,10 @@ namespace VmsUi.Services
 
         public async Task<T> PutAsync<T>(string endpoint, HttpContent content)
         {
-            _logger.LogInformation("API Method: POST " + Environment.NewLine + endpoint);
-            var response = await _httpClient.PutAsync($"{_apiBaseUrl.TrimEnd('/')}/{endpoint.TrimStart('/')}", content);
+            string tempUrl = $"{_apiBaseUrl}/{endpoint}";
+            _logger.LogInformation("API Method: PUT " + Environment.NewLine + tempUrl);
+            //var response = await _httpClient.PutAsync($"{_apiBaseUrl.TrimEnd('/')}/{endpoint.TrimStart('/')}", content);
+            var response = await _httpClient.PutAsync(tempUrl, content);
             await EnsureSuccessStatusCode(response);
             var jsonContent = await response.Content.ReadAsStringAsync();
             return JsonSerializer.Deserialize<T>(jsonContent, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
@@ -50,8 +53,9 @@ namespace VmsUi.Services
 
         public async Task<T> GetAsync<T>(string endpoint)
         {
-            _logger.LogInformation("API Method: GET " + Environment.NewLine + endpoint);
-            var response = await _httpClient.GetAsync($"{_apiBaseUrl}/{endpoint}");
+            string tempUrl = $"{_apiBaseUrl}/{endpoint}";
+            _logger.LogInformation("API Method: GET " + Environment.NewLine + tempUrl);
+            var response = await _httpClient.GetAsync(tempUrl);
             await EnsureSuccessStatusCode(response);
             var jsonContent = await response.Content.ReadAsStringAsync();
             return JsonSerializer.Deserialize<T>(jsonContent, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
@@ -305,7 +309,7 @@ namespace VmsUi.Services
                  "application/json"
              );
 
-            return await PutAsync<ApiMessageResponseDto>("/Employees/" + employeeUpdatePasswordDto.EmployeeId + "/updatepassword", jsonContent);
+            return await PutAsync<ApiMessageResponseDto>("Employees/" + employeeUpdatePasswordDto.EmployeeId + "/updatepassword", jsonContent);
         }
 
         public async Task<ApiMessageResponseDto> ResetPasswordAsync(EmployeeResetPasswordDto employeeResetPasswordDto)
@@ -317,7 +321,7 @@ namespace VmsUi.Services
                  "application/json"
              );
 
-            return await PutAsync<ApiMessageResponseDto>("/Employees/" + employeeResetPasswordDto.SystemGeneratedEmployeeId + "/resetpasswordbyfaciltyappadmin", jsonContent);
+            return await PutAsync<ApiMessageResponseDto>("Employees/" + employeeResetPasswordDto.SystemGeneratedEmployeeId + "/resetpasswordbyfaciltyappadmin", jsonContent);
         }
         public async Task<List<VisitRequestDetailsDto>> GetReportRequestsAsync(DateTime? fromDate, DateTime? toDate)
         {
@@ -348,7 +352,7 @@ namespace VmsUi.Services
 
         public async Task<List<EmployeeDetailsDto>> GetCreatedEmployeesAsync()
         {
-            AddAuthorizationHeader(); // ✅ ensure JWT token is included
+            AddAuthorizationHeader(); 
             return await GetAsync<List<EmployeeDetailsDto>>("Employees/createdbyme");
         }
 

@@ -50,7 +50,7 @@ namespace Vms.Helper
                             swEncrypt.Write(plainText);
                         }
                     }                    
-                    return HttpUtility.UrlEncode(Convert.ToBase64String(msEncrypt.ToArray()));
+                    return HttpUtility.UrlEncode(Convert.ToBase64String(msEncrypt.ToArray())).Replace("%", "_");
                 }
             }
 
@@ -58,7 +58,7 @@ namespace Vms.Helper
 
         public static string Decrypt(string cipherText)
         {
-            cipherText= HttpUtility.UrlDecode(cipherText);
+            cipherText= HttpUtility.UrlDecode(cipherText.Replace("_", "%"));
 
             using (Aes aesAlg = Aes.Create())
             {

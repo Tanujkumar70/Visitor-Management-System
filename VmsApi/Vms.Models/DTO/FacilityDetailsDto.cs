@@ -4,6 +4,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Vms.Models.Filters;
 
 namespace Vms.Models.DTO
 {
@@ -19,9 +20,11 @@ namespace Vms.Models.DTO
     public class FacilityCreateDto
     {
         [Required(ErrorMessage = "Facility Name is required.")]
+        [WhitelistedInput]
         [StringLength(100, ErrorMessage = "Facility Name cannot exceed 100 characters.")]
         public string FacilityName { get; set; }
 
+        [WhitelistedInput]
         [StringLength(250, ErrorMessage = "Facility Address cannot exceed 250 characters.")]
         public string FacilityAddress { get; set; }
     }
@@ -32,9 +35,11 @@ namespace Vms.Models.DTO
     public class FacilityUpdateDto
     {
         [Required(ErrorMessage = "Facility Name is required.")]
+        [WhitelistedInput]
         [StringLength(100, ErrorMessage = "Facility Name cannot exceed 100 characters.")]
         public string FacilityName { get; set; }
 
+        [WhitelistedInput]
         [StringLength(250, ErrorMessage = "Facility Address cannot exceed 250 characters.")]
         public string FacilityAddress { get; set; }
     }

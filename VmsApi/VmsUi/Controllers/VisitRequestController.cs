@@ -255,7 +255,7 @@ namespace VmsUi.Controllers
                     RequestId =int.Parse(re),
                     Comments = comments,
                 };
-
+               
                 // get user role
                 var role = User.FindFirstValue(ClaimTypes.Role);
 

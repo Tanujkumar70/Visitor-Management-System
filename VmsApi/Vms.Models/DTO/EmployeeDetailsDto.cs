@@ -7,17 +7,27 @@ using System.Text;
 using System.Threading.Tasks;
 using Vms.Enum;
 using Vms.Helper;
+using Vms.Models.Filters;
 
 namespace Vms.Models.DTO
 {
     public class EmployeeDetailsDto
     {
         public int SystemGeneratedEmployeeId { get; set; }
+
+        [WhitelistedInput]
         public string EmployeeId { get; set; }
+
+        [WhitelistedInput]
         public string Name { get; set; }
+
+        [WhitelistedInput]
         public string Designation { get; set; }
+
+        [WhitelistedInput]
         public string ContactInformation { get; set; }
-   
+
+        [WhitelistedInput]
         public string AlternateContactInformation { get; set; }
         public int FacilityId { get; set; }
         public bool IsActive { get; set; }
@@ -34,22 +44,27 @@ namespace Vms.Models.DTO
     /// </summary>
     public class EmployeeCreateDto
     {
+        [WhitelistedInput]
         [Required(ErrorMessage = "Employee ID is required.")]
         [StringLength(10, ErrorMessage = "Employee ID cannot exceed 10 characters.")]
         public string EmployeeId { get; set; } // User-defined employee ID (e.g., HR-assigned)
 
+        [WhitelistedInput]
         [Required(ErrorMessage = "Employee Name is required.")]
         [StringLength(100, ErrorMessage = "Employee Name cannot exceed 100 characters.")]
         public string Name { get; set; }
 
+        [WhitelistedInput]
         [Required(ErrorMessage = "Designation is required.")]
         [StringLength(100, ErrorMessage = "Designation cannot exceed 100 characters.")]
         public string Designation { get; set; }
 
+        [WhitelistedInput]
         [Required(ErrorMessage = "Contact Information is required.")]
         [StringLength(100, ErrorMessage = "Contact Information cannot exceed 100 characters.")]
         public string ContactInformation { get; set; }
 
+        [WhitelistedInput]
         [StringLength(100, ErrorMessage = "Alternate Contact Information cannot exceed 100 characters.")]
         public string AlternateContactInformation { get; set; }
 
@@ -76,21 +91,26 @@ namespace Vms.Models.DTO
     public class EmployeeUpdateDto
     {
         [Required(ErrorMessage = "Employee ID is required.")]
+        [WhitelistedInput]        
         [StringLength(10, ErrorMessage = "Employee ID cannot exceed 10 characters.")]
         public string EmployeeId { get; set; }
 
         [Required(ErrorMessage = "Employee Name is required.")]
+        [WhitelistedInput]       
         [StringLength(100, ErrorMessage = "Employee Name cannot exceed 100 characters.")]
         public string Name { get; set; }
 
         [Required(ErrorMessage = "Designation is required.")]
+        [WhitelistedInput]       
         [StringLength(100, ErrorMessage = "Designation cannot exceed 100 characters.")]
         public string Designation { get; set; }
 
         [Required(ErrorMessage = "Contact Information is required.")]
+        [WhitelistedInput]
         [StringLength(100, ErrorMessage = "Contact Information cannot exceed 100 characters.")]
         public string ContactInformation { get; set; }
 
+        [WhitelistedInput]
         [StringLength(100, ErrorMessage = "Alternate Contact Information cannot exceed 100 characters.")]
         public string AlternateContactInformation { get; set; }
 
@@ -109,8 +129,9 @@ namespace Vms.Models.DTO
     public class EmployeeUpdatePasswordDto
     {
         [Required(ErrorMessage = "Employee ID is required.")]
+        [WhitelistedInput]
         [StringLength(10, ErrorMessage = "Employee ID cannot exceed 10 characters.")]
-        public string? EmployeeId { get; set; }        
+        public string? EmployeeId { get; set; }
 
         [StringLength(50, MinimumLength = 8, ErrorMessage = "Password must be between 8 and 50 characters.")]
         public string ExistingPassword { get; set; } // Optional for update, only hash if provided

@@ -4,6 +4,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Vms.Models.Filters;
 
 namespace Vms.Models.DTO
 {
@@ -22,8 +23,9 @@ namespace Vms.Models.DTO
     /// DTO for creating a new department.
     /// </summary>
     public class DepartmentCreateDto
-    {
+    {        
         [Required(ErrorMessage = "Department Name is required.")]
+        [WhitelistedInput]
         [StringLength(100, ErrorMessage = "Department Name cannot exceed 100 characters.")]
         public string DepartmentName { get; set; }
 
@@ -36,6 +38,7 @@ namespace Vms.Models.DTO
     public class DepartmentUpdateDto
     {
         [Required(ErrorMessage = "Department Name is required.")]
+        [WhitelistedInput]
         [StringLength(100, ErrorMessage = "Department Name cannot exceed 100 characters.")]
         public string DepartmentName { get; set; }
 

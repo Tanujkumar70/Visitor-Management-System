@@ -5,13 +5,16 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Vms.Helper;
+using Vms.Models.Filters;
+using VmsUi.Filters;
 
 namespace Vms.Models.DTO
 {
     public abstract class VisitRequestBasePropertiesDto
     {
-        [Required(ErrorMessage = "Purpose of visit is required.")]
+        [Required(ErrorMessage = "Purpose of visit is required.")]        
         [MinLength(5, ErrorMessage = "Minimum 5 Characters required")]
+        [WhitelistedInputAttribute]
         [RegularExpression(@"^[A-Za-z\s]+$", ErrorMessage = "Purpose of visit can contain only letters, or space.")]
         public string PurposeOfVisit { get; set; }
         public DateTime DateOfVisit { get; set; }
@@ -19,12 +22,17 @@ namespace Vms.Models.DTO
         public DateTime? TimeOfVisitEnd { get; set; }
 
         // [Required(ErrorMessage = " EmergencyContactInfo Number is required.")]
+        [WhitelistedInputAttribute]
         [RegularExpression(@"^\d{10}$", ErrorMessage = "Invalid Emergency Contact Number.")]
         [Display(Name = "Mobile Number")]
         public string? EmergencyContactInfo { get; set; }
+
+        [WhitelistedInputAttribute]
         public string? Remarks { get; set; }
         public int DepartmentId { get; set; }
         public int FacilityId { get; set; } // Moved here as it's common to both input and output
+        
+        [WhitelistedInputAttribute]
         public string PlaceOfVisit { get; set; }
         public DateTime ApplicationDate { get; set; }
 
