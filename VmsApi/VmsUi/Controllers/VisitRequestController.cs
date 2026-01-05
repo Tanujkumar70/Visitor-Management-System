@@ -357,7 +357,7 @@ namespace VmsUi.Controllers
                 string uploadsRoot = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "VisitorPhoto");
 
 
-                // ✅ Get logged-in employee from session
+                //Get logged-in employee from session
                 string empsysgenid = "0";
                 var userJson = HttpContext.Session.GetString(ConstVariable.userInfo);
                 if (!string.IsNullOrEmpty(userJson))
@@ -366,29 +366,29 @@ namespace VmsUi.Controllers
                     empsysgenid = userObj.SystemGeneratedEmployeeId.ToString();
                 }
 
-                // ✅ Sanitize employee id
+                //Sanitize employee id
                 empsysgenid = string.Concat(empsysgenid.Split(Path.GetInvalidFileNameChars()));
 
-                // ✅ Create a unique folder for this visit request
+                //Create a unique folder for this visit request
                 string folderName = $"{empsysgenid}_VisitRequest_{DateTime.Now:yyyyMMdd_HHmmss}";
                 string employeeFolderPath = Path.Combine(uploadsRoot, folderName);
 
                 if (!Directory.Exists(employeeFolderPath))
                     Directory.CreateDirectory(employeeFolderPath);
 
-                // ✅ File name for this visitor
+                //File name for this visitor
                 string fileName = $"Visitor_{dto.VisitorId}_Photo_{DateTime.Now:yyyyMMdd_HHmmss}.jpg";
                 string filePath = Path.Combine(employeeFolderPath, fileName);
 
-                // ✅ Save file physically
+                //Save file physically
                 await System.IO.File.WriteAllBytesAsync(filePath, bytes);
 
                 string relativePath = Path.Combine("/uploads/VisitorPhoto", folderName, fileName).Replace("\\", "/");
 
-                // ✅ Store relative path in session (per visitor)
+                //Store relative path in session (per visitor)
                 HttpContext.Session.SetString($"VisitorPhotoPath_{dto.VisitorId}", relativePath);
 
-                // ✅ Return relativePath instead of full system path
+                //Return relativePath instead of full system path
                 return Ok(new { success = true, message = "Photo uploaded successfully.", photoPath = relativePath });
             }
             catch (Exception ex)

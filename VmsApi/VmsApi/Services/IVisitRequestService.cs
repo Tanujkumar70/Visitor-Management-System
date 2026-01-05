@@ -145,7 +145,7 @@ namespace VmsApi.Services
             {
                 visitRequest.EscortAssignment = new EscortAssignment
                 {
-                    EscortEmployeeId = visitRequestDto.EscortAssignment.EscortEmployeeID // Corrected line
+                    EscortEmployeeId = visitRequestDto.EscortAssignment.EscortSysEmployeeID // Corrected line
                 };
             }
 

@@ -19,8 +19,8 @@
             <div class="row">
                 <div class="col-md-6">
                     <div class="form-group"><label>Purpose of Visit <span class="text-danger">*</span></label><input type="text" class="form-control"  name="PurposeOfVisit" maxlength="100" value="@Model.PurposeOfVisit" required></div>
-                    <div class="form-group"><label>Date of Visit <span class="text-danger">*</span></label><input type="date" class="form-control" name="DateOfVisit" value="@Model.DateOfVisit" required></div>
-                    <div class="form-group"><label>Time of Visit <span class="text-danger"></span></label><input type="time" class="form-control" name="TimeOfVisitStart"  value="@Model.TimeOfVisitStart"></div>
+                    <div class="form-group"><label>Date of Visit <span class="text-danger">*</span></label><input type="date" class="form-control" name="DateOfVisit" value="@(Model.DateOfVisit != default ? Model.DateOfVisit.ToString("yyyy-MM-dd") : "")" required></div>
+                    <div class="form-group"><label>Time of Visit <span class="text-danger"></span></label><input type="time" class="form-control" name="TimeOfVisitStart" value="@(Model.TimeOfVisitStart?.ToString("HH:mm"))"></div>
                 </div>
                 <div class="col-md-6">
                     <div class="form-group">
@@ -40,9 +40,9 @@
                         <label>Place of Visit <span class="text-danger">*</span></label>
                         <select class="form-control" value="@Model.PlaceOfVisit" name="PlaceOfVisit" required>
                             <option value="">-- Select Place --</option>
-                            <option value="Koteshwar Dam">Koteshwar Dam</option>
-                            <option value="Tehri Power House">Tehri Power House</option>
-                            <option value="Khurja Thermal Plant">Khurja Thermal Plant</option>
+                            <option value="Koteshwar Dam" selected="@(Model.PlaceOfVisit == "Koteshwar Dam" ? "selected" : null)">Koteshwar Dam</option>
+                            <option value="Tehri Power House" selected="@(Model.PlaceOfVisit == "Tehri Power House" ? "selected" : null)">Tehri Power House</option>
+                            <option value="Khurja Thermal Plant" selected="@(Model.PlaceOfVisit == "Khurja Thermal Plant" ? "selected" : null)">Khurja Thermal Plant</option>
                         </select>
                     </div>
                     <div class="form-group"><label>Remarks <span class="text-danger"> </span></label><input type="text" class="form-control" name="Remarks" maxlength="100" value="@Model.Remarks"  ></div>
@@ -59,12 +59,20 @@
                 <div class="col-md-4">
                     <div class="form-group">
                         <label for="escortName">Escort Emp Name <span class="text-danger">*</span></label>
-                        <input type="text"
+                        @* <input type="text"
                                class="form-control"
                                name="EscortAssignment.Name"
                                id="escortName"
                                placeholder="Type at least 4 letters..."
-                               required  />
+                               required  /> *@
+                        @Html.TextBoxFor(m => m.EscortAssignment.EscortEmployeeName, new
+                            {
+                                @class = "form-control",
+                                @id = "escortName",
+                                @placeholder = "Type at least 4 letters...",
+                                @required = "required"
+                            })
+                        @Html.ValidationMessageFor(m => m.EscortAssignment.EscortEmployeeName, "", new { @class = "text-danger" })
                     </div>
                 </div>
 
@@ -72,9 +80,22 @@
                 <div class="col-md-4">
                     <div class="form-group">
                         <label>Employee ID</label>
-                        <input type="text" class="form-control" name="ID" id="escortEmployeeId" readonly />
+                        @* <input type="text" class="form-control" name="ID" id="escortEmployeeId" readonly />
                         <!-- Hidden field for posting System Generated ID -->
-                        <input type="hidden" name="EscortAssignment.EscortEmployeeID" id="escortSystemId"   />
+                        <input type="hidden" name="EscortAssignment.EscortEmployeeID" id="escortSystemId"   /> *@
+                        @Html.HiddenFor(m => m.EscortAssignment.EscortSysEmployeeID, new
+                            {                               
+                                @id = "escortSysEmployeeId"                               
+                            })
+
+                        <!-- Hidden field for posting System Generated ID -->
+                        @* This helper will automatically re-populate the hidden value on postback *@
+                        @Html.TextBoxFor(m => m.EscortAssignment.EscortEmployeeID, new
+                            {
+                                @class = "form-control",
+                                @id = "escortEmployeeId",
+                                @readonly = "readonly"
+                            })
                     </div>
                 </div>
             </div>
@@ -265,9 +286,19 @@
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <link rel="stylesheet" href="https://code.jquery.com/ui/1.12.1/themes/base/jquery-ui.css">
     <script src="https://code.jquery.com/ui/1.12.1/jquery-ui.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validation-unobtrusive/4.0.0/jquery.validate.unobtrusive.min.js"></script>
 
     <script>
         $(document).ready(function () {
+
+            $.validator.messages.required = function (param, input) {
+            var fieldName = $(input).attr('name');
+            // Optional: get a more user-friendly label if available (e.g., from a 'data-display-name' attribute or an associated <label>)
+            // var fieldName = $(input).data('displayName') || $(input).attr('name');
+
+            return 'The ' + fieldName + ' field is required.';
+        };
                     // This array will hold data for displaying in the table and managing removal.
         // The actual form elements for submission will be dynamically added to the DOM.
         let visitorsData = [];
@@ -497,8 +528,8 @@
                 $('.visitor-field').attr('required', 'required');
                 $('#visitorIdType, #visitorIdNumber, #visitorIdProof').attr('required', 'required');
                 $('#escortName').val('');
+                $('#escortSysEmployeeId').val('');
                 $('#escortEmployeeId').val('');
-                $('#escortSystemId').val('');
                 $('input[type="file"]').val('');
             });
 
@@ -526,8 +557,8 @@
                     });
                 },
                 select: function(event, ui) {
-                    $('#escortEmployeeId').val(ui.item.employeeId);
-                    $('#escortSystemId').val(ui.item.systemId);
+                    $('#escortSysEmployeeId').val(ui.item.systemId);
+                    $('#escortEmployeeId').val(ui.item. employeeId);
                     $('#escortName').val(ui.item.value);
                     return false;
                 }

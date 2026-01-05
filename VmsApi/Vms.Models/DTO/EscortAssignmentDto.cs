@@ -12,8 +12,11 @@ namespace Vms.Models.DTO
     /// </summary>
     public class EscortAssignmentInputDto
     {
-        public int EscortEmployeeID { get; set; }
+        public int EscortSysEmployeeID { get; set; }
         // Add any other input-specific properties for escort assignment
+        public string EscortEmployeeName { get; set; }
+
+        public string EscortEmployeeID { get; set; }
     }
 
     /// <summary>
