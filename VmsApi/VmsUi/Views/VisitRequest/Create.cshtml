@@ -12,7 +12,7 @@
     </div>
     <div class="card-body">
         <form asp-action="Create" asp-controller="VisitRequest" method="post" enctype="multipart/form-data">
-            @Html.AntiForgeryToken()       
+            @Html.AntiForgeryToken()
             <div class="text-red-600 font-semibold mb-4">
                 @Html.ValidationSummary(false, "", new { @class = "list-disc list-inside" })
             </div>
@@ -45,7 +45,7 @@
                             <option value="Khurja Thermal Plant" selected="@(Model.PlaceOfVisit == "Khurja Thermal Plant" ? "selected" : null)">Khurja Thermal Plant</option>
                         </select>
                     </div>
-                    <div class="form-group"><label>Remarks <span class="text-danger"> </span></label><input type="text" class="form-control" name="Remarks" maxlength="100" value="@Model.Remarks"  ></div>
+                    <div class="form-group"><label>Remarks <span class="text-danger"> </span></label><input type="text" class="form-control" name="Remarks" maxlength="100" value="@Model.Remarks"></div>
                 </div>
             </div>
             <div class="row">
@@ -66,12 +66,12 @@
                                placeholder="Type at least 4 letters..."
                                required  /> *@
                         @Html.TextBoxFor(m => m.EscortAssignment.EscortEmployeeName, new
-                            {
-                                @class = "form-control",
-                                @id = "escortName",
-                                @placeholder = "Type at least 4 letters...",
-                                @required = "required"
-                            })
+                        {
+                            @class = "form-control",
+                                                @id = "escortName",
+                                                @placeholder = "Type at least 4 letters...",
+                                                @required = "required"
+                                                })
                         @Html.ValidationMessageFor(m => m.EscortAssignment.EscortEmployeeName, "", new { @class = "text-danger" })
                     </div>
                 </div>
@@ -84,18 +84,18 @@
                         <!-- Hidden field for posting System Generated ID -->
                         <input type="hidden" name="EscortAssignment.EscortEmployeeID" id="escortSystemId"   /> *@
                         @Html.HiddenFor(m => m.EscortAssignment.EscortSysEmployeeID, new
-                            {                               
-                                @id = "escortSysEmployeeId"                               
-                            })
+                                                {
+                            @id = "escortSysEmployeeId"
+                                                })
 
                         <!-- Hidden field for posting System Generated ID -->
                         @* This helper will automatically re-populate the hidden value on postback *@
                         @Html.TextBoxFor(m => m.EscortAssignment.EscortEmployeeID, new
-                            {
-                                @class = "form-control",
-                                @id = "escortEmployeeId",
-                                @readonly = "readonly"
-                            })
+                                                {
+                            @class = "form-control",
+                                                @id = "escortEmployeeId",
+                                                @readonly = "readonly"
+                                                })
                     </div>
                 </div>
             </div>
@@ -108,7 +108,7 @@
                     <div class="col-md-4">
                         <div class="form-group">
                             <label>Visitor Name <span class="text-danger visitor-required"></span></label>
-                            <input type="text" class="form-control visitor-field" id="visitorName" name="visitorName" maxlength="100"  >
+                            <input type="text" class="form-control visitor-field" id="visitorName" name="visitorName" maxlength="100">
                         </div>
                     </div>
                     <div class="col-md-4">
@@ -121,9 +121,10 @@
                         <div class="form-group">
                             <label>Gender <span class="text-danger visitor-required"></span></label>
                             <select class="form-control visitor-field" id="visitorGender">
-                                <option>Male</option>
-                                <option>Female</option>
-                                <option>Other</option>
+                                <option value="">-- Select Gender --</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="Other">Other</option>
                             </select>
                         </div>
                     </div>
@@ -139,13 +140,13 @@
                     <div class="col-md-4">
                         <div class="form-group">
                             <label>Nationality <span class="text-danger visitor-required"></span></label>
-                            <input type="text" class="form-control visitor-field" id="visitorNationality" name="visitorNationality" maxlength="50" >
+                            <input type="text" class="form-control visitor-field" id="visitorNationality" name="visitorNationality" maxlength="50">
                         </div>
                     </div>
                     <div class="col-md-4">
                         <div class="form-group">
                             <label>Email</label>
-                            <input type="email" class="form-control" id="visitorEmail" name="visitorEmail" maxlength="20" >
+                            <input type="email" class="form-control" id="visitorEmail" name="visitorEmail" maxlength="254">
                         </div>
                     </div>
                 </div>
@@ -155,7 +156,8 @@
                     <div class="col-md-4">
                         <div class="form-group">
                             <label>ID Card Type <span class="text-danger visitor-required"></span></label>
-                            <select class="form-control visitor-field" id="visitorIdType" >
+                            <select class="form-control visitor-field" id="visitorIdType">
+                                <option value="">-- Select --</option>
                                 <option>Aadhar Card</option>
                                 <option>Voter ID</option>
                                 <option>Driving License</option>
@@ -188,7 +190,7 @@
             <hr class="mt-4 mb-4" />
             <h4 class="text-center mb-4">Vehicle Details</h4>
             <div id="vehicle-details-form">
-                <div class="row">
+                <div class="row"> 
                     <!-- Vehicle Type -->
                     <div class="col-md-4">
                         <div class="form-group">
@@ -203,7 +205,7 @@
                     </div>
 
                     <!-- Vehicle No -->
-                    <div class="col-md-4" id="vehno">
+                    <div class="col-md-4">
                         <div class="form-group">
                             <label for="vehicleNumber">Vehicle No <span class="text-danger vehicle-required">*</span></label>
                             <input type="text" class="form-control vehicle-field" name="VehicleDetails.VehicleNumber" id="vehicleNumber" maxlength="50" >
@@ -217,14 +219,14 @@
                             <input type="text" class="form-control vehicle-field" name="VehicleDetails.DriverName" id="driverName" maxlength="20"  />
                         </div>
                     </div>
-                </div>     
+                </div>
 
                 <!-- Driver Contact + License + RC -->
                 <div class="row vehicle-uploads">
                     <div class="col-md-4">
                         <div class="form-group">
                             <label for="driverContact">Driver Contact <span class="text-danger vehicle-required">*</span></label>
-                            <input type="text" class="form-control vehicle-field" name="VehicleDetailsDriverContactNumber" id="driverContact" maxlength="15"  />
+                            <input type="text" class="form-control vehicle-field" name="VehicleDetailsDriverContactNumber" id="driverContact" maxlength="15" />
                         </div>
                     </div>
                     <div class="col-md-4 driver-photo-upload">
@@ -247,7 +249,7 @@
                     <div class="col-md-4" id="taxiFields" style="display: none;">
                         <div class="form-group">
                             <label for="taxiCompanyName">Taxi Company Name</label>
-                            <input type="text" class="form-control vehicle-field" name="VehicleDetails.TaxiCompanyName"  id="taxiCompanyName" />
+                            <input type="text" class="form-control vehicle-field" name="VehicleDetails.TaxiCompanyName" id="taxiCompanyName" />
                         </div>
                         <div class="form-group">
                             <label for="taxiDriverIdProof">Taxi Driver ID Proof <span class="text-danger vehicle-required">*</span></label>
@@ -259,7 +261,7 @@
                     <div class="col-md-4" id="companyVehicleFields" style="display: none;">
                         <div class="form-group">
                             <label for="companyVehicleDetails">Company Vehicle Details</label>
-                            <textarea class="form-control" name="VehicleDetails.CompanyVehicleOtherDetails" id="companyVehicleDetails" rows="3"  ></textarea>
+                            <textarea class="form-control" name="VehicleDetails.CompanyVehicleOtherDetails" id="companyVehicleDetails" rows="3"></textarea>
                         </div>
                     </div>
 
@@ -267,7 +269,7 @@
                     <div class="col-md-4 other-docs-upload">
                         <div class="form-group">
                             <label for="otherDocs">Other Docs (Optional)</label>
-                            <input type="file" class="form-control-file" name="VehicleDetails.OtherDocs"  id="otherDocs" accept=".jpg,.jpeg,.png,.pdf" />
+                            <input type="file" class="form-control-file" name="VehicleDetails.OtherDocs" id="otherDocs" accept=".jpg,.jpeg,.png,.pdf" />
                         </div>
                     </div>
                 </div>
@@ -288,7 +290,7 @@
     <script src="https://code.jquery.com/ui/1.12.1/jquery-ui.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validation-unobtrusive/4.0.0/jquery.validate.unobtrusive.min.js"></script>
-
+    <script src="~/js/site.js"></script>
     <script>
         $(document).ready(function () {
 
@@ -304,9 +306,13 @@
         let visitorsData = [];
         // This counter ensures unique naming for MVC model binding (e.g., Visitors[0], Visitors[1])
         let currentVisitorCount = 0;
+         const nameRegex = /^[A-Za-z\s]*$/;
+        const addressRegex = /^[A-Za-z0-9\s,.-/#]+$/;
 
         // Handler for adding a new visitor
         $('#addVisitorBtn').on('click', function () {
+            let valid = true;
+            let errormessage = '';
             // Collect data from the visitor input fields
             const visitorName = $('#visitorName').val().trim();
             const visitorContact = $('#visitorContact').val().trim();
@@ -319,7 +325,176 @@
             const fileInput = document.getElementById('visitorIdProof');
             const file = fileInput.files[0]; // The actual File object
 
-            // // Basic client-side validation
+
+            if(visitorsData.length<1 && file == null)
+            {
+                valid = false;
+                errormessage += "Visitor ID Proof required.\n";
+            };
+
+            if (file != null && file.type != 'application/pdf') {
+                errormessage += "Only Pdf is allowed.\n";
+                valid = false;
+            };
+
+             // Validate visitor name
+            if(visitorName=='') {
+                errormessage += 'Visitor Name is required.\n';
+                valid = false;
+            };
+            if(visitorName !='' && !nameRegex.test(visitorName)) {
+                errormessage += 'Visitor Name must contain only alphabets.\n';
+                valid = false;
+            };
+
+                    // Contact No Validation
+        if (visitorContact === '') {
+            errormessage += 'Visitor Contact Number is required.\n';
+            valid = false;
+        }
+        else if (!/^[0-9]+$/.test(visitorContact)) {
+            errormessage += 'Visitor Contact must contain only integers.\n';
+            valid = false;
+        }
+
+               // Gender Validation
+                if (visitorGender === '' ||
+           (visitorGender !== 'Male' && visitorGender !== 'Female' && visitorGender !== 'Other')) {
+            errormessage += 'Please select a gender.\n';
+            valid = false;
+        }
+              //Address Validation
+             if (visitorAddress === '') {
+            errormessage += 'Visitor Address is required.\n';
+            valid = false;
+        }
+        else if (!addressRegex.test(visitorAddress)) {
+            errormessage += 'Enter a valid Address.\n';
+            valid = false;
+        }
+        // Nationality Validation
+        if (visitorNationality === '') {
+            errormessage += 'Visitor Nationality is required.\n';
+            valid = false;
+        }
+        else if (!/^[A-Za-z\s]+$/.test(visitorNationality)) {
+            errormessage += 'Visitor Nationality must contain only alphabets.\n';
+            valid = false;
+        };
+        // Email Validation
+                if (visitorEmail === '') {
+            errormessage += 'Email is required.\n';
+            valid = false;
+        }
+        else if (!emailRegex.test(visitorEmail)) {
+            errormessage += 'Enter a valid Email address.\n';
+            valid = false;
+        }
+
+                // Visitor ID validation - ONLY for first visitor
+        if (visitorsData.length < 1) {
+
+            if (visitorIdType === '') {
+                errormessage += 'Visitor ID Type is required for first visitor.\n';
+                valid = false;
+            }
+
+            if (visitorIdNumber === '') {
+                errormessage += 'Visitor ID Number is required for first visitor.\n';
+                valid = false;
+            }
+            else if (!/^[A-Za-z0-9]+$/.test(visitorIdNumber)) {
+                errormessage += 'Visitor ID Number must be alphanumeric.\n';
+                valid = false;
+            }
+        }
+
+
+        // Show errors if not valid
+            if (!valid) {
+                alert(errormessage);
+                return;
+                    } 
+                   // // Basic client-side validation
+                    // --- FORM SUBMIT VALIDATION ---
+        $('form').on('submit', function (e) {
+            const $form = $(this);
+            let valid = true;
+            let errormessage = '';
+
+            // Step 1: Standard MVC Validation check
+            const isLibraryValid = $form.valid();
+
+            if (!isLibraryValid) {
+                valid = false;
+                // FIX: '.input-validation-error' ko hata diya hai taaki dropdown options na uthaye
+                $form.find('.field-validation-error').each(function () {
+                    // Sirf span tag ka text uthayenge (e.g. "The Target Facility field is required")
+                    let message = $(this).text().trim();
+                    if (message && errormessage.indexOf(message) === -1) {
+                        errormessage += '• ' + message + '\n';
+                    }
+                });
+            }
+
+            // Step 2: Visitor List Validation
+            if (typeof visitorsData === 'undefined' || visitorsData.length === 0) {
+                errormessage += '• At least one visitor must be added to the list.\n';
+                valid = false;
+            }
+
+            // Step 3: Vehicle Validation
+            const selection = $('#vehicleType').val();
+            const vNum = ($('#vehicleNumber').val() || "").trim();
+            const dName = ($('#driverName').val() || "").trim();
+            const dContact = ($('#driverContact').val() || "").trim();
+
+            if (!selection) {
+                errormessage += '• Vehicle Type is required.\n';
+                valid = false;
+            } else {
+                if (vNum === '') { errormessage += '• Vehicle Number is required.\n'; valid = false; }
+                if (dName === '') { errormessage += '• Driver Name is required.\n'; valid = false; }
+
+                if (selection === 'Taxi' || selection === 'SelfDrive') {
+                    if (dContact === '') { errormessage += '• Driver Contact is required.\n'; valid = false; }
+                    if ($('#drivingLicense').val() === '') { errormessage += '• Driving License upload is required.\n'; valid = false; }
+                    if ($('#vehicleRc').val() === '') { errormessage += '• Vehicle RC upload is required.\n'; valid = false; }
+                    if (selection === 'Taxi' && $('#taxiDriverIdProof').val() === '') {
+                        errormessage += '• Taxi Driver ID Proof is required.\n';
+                        valid = false;
+                    }
+                } else if (selection === 'CompanyProvidedVehicle') {
+                    if (dContact === '' || !/^[0-9]{10}$/.test(dContact)) {
+                        errormessage += '• Valid 10-digit Driver Contact is required.\n';
+                        valid = false;
+                    }
+                    if ($('#companyVehicleDetails').val().trim() === '') {
+                        errormessage += '• Company Vehicle Details are required.\n';
+                        valid = false;
+                    }
+                }
+            }
+
+            // Step 4: Final Alert Display
+            if (!valid) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+
+                // Clean up the message string
+                const finalMessage = errormessage.split('\n').filter(msg => msg.trim() !== '').join('\n');
+
+                alert("Please correct the following errors:\n\n" + finalMessage);
+                return false;
+            }
+
+            // Step 5: Submission Prep
+            if (typeof reIndexVisitors === 'function') {
+                reIndexVisitors();
+            }
+
+            return true;
+        });
             // if (!visitorName || !visitorContact || !visitorIdNumber || !visitorIdType) {
             //     // Using a simple alert for demonstration. In a real app, use a modal or inline message.
             //     console.warn('Please fill in Name, Contact, ID Type, and ID Number for the visitor.');
@@ -464,10 +639,10 @@
             // Re-render the display table to reflect the removal
             renderVisitorsTable();
 
-        });                
+        });
 
             // ---------- Vehicle type logic ----------
-                           function handleVehicleTypeChange() {
+        function handleVehicleTypeChange() {
             const selection = $('#vehicleType').val();
             const vnam = $('#vehno');
             const driverNameInput = $('#driverName');
@@ -541,6 +716,7 @@
                         url: '/VisitRequest/SearchEmployees',
                         method: 'GET',
                         data: { SearchTerm: request.term },
+
                         success: function(data) {
                             const mapped = data.map(emp => ({
                                 label: emp.value,
@@ -563,8 +739,7 @@
                     return false;
                 }
             });
-
-
         });
     </script>
 }
+

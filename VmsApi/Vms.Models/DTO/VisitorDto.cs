@@ -19,7 +19,7 @@ namespace Vms.Models.DTO
         // Properties needed for creating/updating a visitor
 
         [Required(ErrorMessage = "visitorName is required.")]
-        [LocalPathWhitelist]
+        [WhitelistedInput]
         [RegularExpression(@"^[A-Za-z\s]+$", ErrorMessage = "visitorName can contain only letters, or space.")]
         public string Name { get; set; }
 
@@ -42,9 +42,10 @@ namespace Vms.Models.DTO
         public string ContactNumber { get; set; }
 
         [Required(ErrorMessage = "Visitor Email is required.")]
-        [StrictEmailValidation]
-        //[RegularExpression(@"^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$", ErrorMessage = "Enter a valid email address.")]
-        public string? EmailAddress { get; set; }
+        [EmailAddress(ErrorMessage = "Enter a valid email address.")]
+        [StringLength(254, ErrorMessage = "Email cannot exceed 254 characters.")]
+        public string EmailAddress { get; set; } = string.Empty;
+
 
         //public string Photo { get; set; } // Base64 string or URL
         public bool IsIDProofProvided { get; set; }

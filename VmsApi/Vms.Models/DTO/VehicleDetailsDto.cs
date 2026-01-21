@@ -7,11 +7,11 @@ using System.Threading.Tasks;
 using Vms.Models.Filters;
 
 namespace Vms.Models.DTO
-{    
+{
 
     public class VehicleDetailsDto
     {
-        public int? VehicleID { get; set; } // Nullable if not always present
+        public int? VehicleID { get; set; }
 
         [WhitelistedInput]
         public string VehicleType { get; set; }
@@ -21,20 +21,20 @@ namespace Vms.Models.DTO
         public string? VehicleNumber { get; set; }
 
         [WhitelistedInput]
-        [RegularExpression(@"^[A-Za-z\s]+$",ErrorMessage = "driverName can contain only letters and spaces.")]
+        [RegularExpression(@"^[A-Za-z\s]+$", ErrorMessage = "driverName can contain only letters and spaces.")]
         public string? DriverName { get; set; }
 
         [WhitelistedInput]
-        [RegularExpression(@"^\d{10}$",ErrorMessage = "driverContact must be 10 digits only.")]
+        [RegularExpression(@"^\d{10}$", ErrorMessage = "driverContact must be 10 digits only.")]
         public string? DriverContactNumber { get; set; }
 
-        [WhitelistedInput]
+        [LocalPathWhitelist]
         public string? DrivingLicense { get; set; }
 
-        [WhitelistedInput]
+        [LocalPathWhitelist]
         public string? VehicleRC { get; set; }
 
-        [WhitelistedInput]
+        [LocalPathWhitelist]
         public string? OtherDocs { get; set; }
 
         [WhitelistedInput]
@@ -43,10 +43,10 @@ namespace Vms.Models.DTO
         [WhitelistedInput]
         public string? TaxiCompanyName { get; set; }
 
-        [WhitelistedInput]
+        [LocalPathWhitelist]
         public string? TaxiDriverIDProof { get; set; }
-        
-        [WhitelistedInput]
+
+        [LocalPathWhitelist]
         public string? TaxiDriverPhoto { get; set; }
 
         [WhitelistedInput]
