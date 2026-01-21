@@ -713,7 +713,7 @@
                 minLength: 4,
                 source: function(request, response) {
                     $.ajax({
-                        url: '/VisitRequest/SearchEmployees',
+                        url: '@Url.Action("SearchEmployees", "VisitRequest")',
                         method: 'GET',
                         data: { SearchTerm: request.term },
 
