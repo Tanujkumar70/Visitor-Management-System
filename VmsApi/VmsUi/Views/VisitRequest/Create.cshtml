@@ -40,9 +40,9 @@
                         <label>Place of Visit <span class="text-danger">*</span></label>
                         <select class="form-control" value="@Model.PlaceOfVisit" name="PlaceOfVisit" required>
                             <option value="">-- Select Place --</option>
-                            <option value="Koteshwar Dam" selected="@(Model.PlaceOfVisit == "Koteshwar Dam" ? "selected" : null)">Koteshwar Dam</option>
+                            @* <option value="Koteshwar Dam" selected="@(Model.PlaceOfVisit == "Koteshwar Dam" ? "selected" : null)">Koteshwar Dam</option> *@
                             <option value="Tehri Power House" selected="@(Model.PlaceOfVisit == "Tehri Power House" ? "selected" : null)">Tehri Power House</option>
-                            <option value="Khurja Thermal Plant" selected="@(Model.PlaceOfVisit == "Khurja Thermal Plant" ? "selected" : null)">Khurja Thermal Plant</option>
+                            <option value="Tehri Dam" selected="@(Model.PlaceOfVisit == "Tehri Dam" ? "selected" : null)">Tehri Dam</option>
                         </select>
                     </div>
                     <div class="form-group"><label>Remarks <span class="text-danger"> </span></label><input type="text" class="form-control" name="Remarks" maxlength="100" value="@Model.Remarks"></div>

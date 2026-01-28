@@ -25,6 +25,7 @@ namespace VmsUi.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "Super Administrator, Facility-based Application Administrator")]
         public async Task<IActionResult> CreateEmployee()
         {
             try
@@ -52,6 +53,7 @@ namespace VmsUi.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Super Administrator, Facility-based Application Administrator")]
         public async Task<IActionResult> CreateEmployee(EmployeeCreateDto dto)
         {
             LoginResponse userObj = null;
@@ -131,6 +133,7 @@ namespace VmsUi.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "Super Administrator, Facility-based Application Administrator")]
         public async Task<IActionResult> CreatedEmployees()
         {
             try
@@ -153,6 +156,7 @@ namespace VmsUi.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "Super Administrator, Facility-based Application Administrator")]
         public IActionResult ResetPassword(string id)
         {
             try
@@ -175,6 +179,7 @@ namespace VmsUi.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Super Administrator, Facility-based Application Administrator")]
         public async Task<IActionResult> RstPassword(EmployeeResetPasswordDto employeeResetPasswordDto)
         {
             try
