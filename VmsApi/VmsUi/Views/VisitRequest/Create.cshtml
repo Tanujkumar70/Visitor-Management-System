@@ -417,33 +417,36 @@
                     } 
                    // // Basic client-side validation
                     // --- FORM SUBMIT VALIDATION ---
-        $('form').on('submit', function (e) {
+                   $('form').on('submit', function (e) {
             const $form = $(this);
             let valid = true;
             let errormessage = '';
 
-            // Step 1: Standard MVC Validation check
-            const isLibraryValid = $form.valid();
+            // Step 0: MVC validation rules ko forcefully bypass karna
+            $('#companyVehicleDetails').rules('remove', 'required');
+            $('#companyVehicleDetails').removeClass('input-validation-error');
+            $('span[data-valmsg-for*="CompanyVehicleOtherDetails"]').text('').hide();
 
+            // Step 1: Library Validation (Filtering out Company Details)
+            const isLibraryValid = $form.valid();
             if (!isLibraryValid) {
                 valid = false;
-                // FIX: '.input-validation-error' ko hata diya hai taaki dropdown options na uthaye
                 $form.find('.field-validation-error').each(function () {
-                    // Sirf span tag ka text uthayenge (e.g. "The Target Facility field is required")
                     let message = $(this).text().trim();
-                    if (message && errormessage.indexOf(message) === -1) {
-                        errormessage += '• ' + message + '\n';
+                    if (message && !message.toLowerCase().includes("company") && !message.toLowerCase().includes("details")) {
+                        if (errormessage.indexOf(message) === -1) {
+                            errormessage += '• ' + message + '\n';
+                        }
                     }
                 });
+                if (errormessage.trim() === '') { valid = true; }
             }
-
-            // Step 2: Visitor List Validation
+            // Step 2: Visitor Check
             if (typeof visitorsData === 'undefined' || visitorsData.length === 0) {
                 errormessage += '• At least one visitor must be added to the list.\n';
                 valid = false;
             }
-
-            // Step 3: Vehicle Validation
+            // Step 3: Vehicle Type Based Validation
             const selection = $('#vehicleType').val();
             const vNum = ($('#vehicleNumber').val() || "").trim();
             const dName = ($('#driverName').val() || "").trim();
@@ -452,43 +455,28 @@
             if (!selection) {
                 errormessage += '• Vehicle Type is required.\n';
                 valid = false;
-            } else {
+            }
+            else if (selection === 'Taxi' || selection === 'SelfDrive') {
+                // Taxi/SelfDrive ke liye ye sab bharna zaroori hai
                 if (vNum === '') { errormessage += '• Vehicle Number is required.\n'; valid = false; }
                 if (dName === '') { errormessage += '• Driver Name is required.\n'; valid = false; }
-
-                if (selection === 'Taxi' || selection === 'SelfDrive') {
-                    if (dContact === '') { errormessage += '• Driver Contact is required.\n'; valid = false; }
-                    if ($('#drivingLicense').val() === '') { errormessage += '• Driving License upload is required.\n'; valid = false; }
-                    if ($('#vehicleRc').val() === '') { errormessage += '• Vehicle RC upload is required.\n'; valid = false; }
-                    if (selection === 'Taxi' && $('#taxiDriverIdProof').val() === '') {
-                        errormessage += '• Taxi Driver ID Proof is required.\n';
-                        valid = false;
-                    }
-                } else if (selection === 'CompanyProvidedVehicle') {
-                    if (dContact === '' || !/^[0-9]{10}$/.test(dContact)) {
-                        errormessage += '• Valid 10-digit Driver Contact is required.\n';
-                        valid = false;
-                    }
-                    if ($('#companyVehicleDetails').val().trim() === '') {
-                        errormessage += '• Company Vehicle Details are required.\n';
-                        valid = false;
-                    }
-                }
+                if (dContact === '') { errormessage += '• Driver Contact is required.\n'; valid = false; }
+                if ($('#drivingLicense').val() === '') { errormessage += '• Driving License upload is required.\n'; valid = false; }
+                if ($('#vehicleRc').val() === '') { errormessage += '• Vehicle RC upload is required.\n'; valid = false; }
+            }
+            else if (selection === 'CompanyProvidedVehicle') {
+                // Company ke liye sab optional hai, koi extra check nahi lagega
+                console.log("Company Vehicle selected: Bypassing validations.");
             }
 
-            // Step 4: Final Alert Display
-            if (!valid) {
+            // Step 4: Final Alert
+            if (!valid && errormessage.trim() !== '') {
                 e.preventDefault();
                 e.stopImmediatePropagation();
-
-                // Clean up the message string
-                const finalMessage = errormessage.split('\n').filter(msg => msg.trim() !== '').join('\n');
-
-                alert("Please correct the following errors:\n\n" + finalMessage);
+                alert("Please correct the following errors:\n\n" + errormessage);
                 return false;
             }
 
-            // Step 5: Submission Prep
             if (typeof reIndexVisitors === 'function') {
                 reIndexVisitors();
             }
