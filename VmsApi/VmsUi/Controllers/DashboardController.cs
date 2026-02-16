@@ -78,6 +78,7 @@ namespace VmsUi.Controllers
             return View(inboxRequests);
         }
 
+        [Authorize(Roles = "HOD,Facility Admin,Security Desk 1,Security Desk 2,Super Administrator,Facility-based Application Administrator")]
         public async Task<IActionResult> Report(DateTime? startDate, DateTime? endDate)
         {
             if (!startDate.HasValue || !endDate.HasValue)
@@ -93,9 +94,7 @@ namespace VmsUi.Controllers
             ViewBag.EndDate = endDate?.ToString("yyyy-MM-dd");
 
             return View(requests);
-        }
-
-
+        }       
 
     }
 }

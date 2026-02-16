@@ -101,6 +101,7 @@ builder.Services.AddScoped<IAuthorizationHandler, CanManageVisitRequestHandler>(
         provider.GetRequiredService<IEmployeeRepository>()
         ));
 
+builder.Services.AddApiRateLimiter();
 builder.Services.AddControllers();
 
 // --- Custom Token Authentication Configuration ---
@@ -219,6 +220,8 @@ app.UseMiddleware<RequestResponseLoggingMiddleware>();
 //}
 
 app.UseHttpsRedirection();
+
+app.UseApiRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
