@@ -90,6 +90,9 @@ namespace Vms.Models.DTO
     /// </summary>
     public class EmployeeUpdateDto
     {
+        public string SystemGeneratedEmployeeId { get; set; }
+        public string SelectedDepartmentIds { get; set; }
+
         [Required(ErrorMessage = "Employee ID is required.")]
         [WhitelistedInput]        
         [StringLength(10, ErrorMessage = "Employee ID cannot exceed 10 characters.")]

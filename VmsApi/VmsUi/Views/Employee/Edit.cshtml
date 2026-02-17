@@ -1,0 +1,136 @@
+﻿@model Vms.Models.DTO.EmployeeUpdateDto
+
+@{
+    ViewData["Title"] = "Edit Employee";
+}
+
+<div class="container-fluid pt-4">
+    <div class="row">
+        <div class="col-md-10 mx-auto">
+            <div class="card shadow-sm border-0">
+
+                <div class="card-header bg-primary text-white d-flex justify-content-between">
+                    <h5 class="mb-0">
+                        <i class="fas fa-user-edit me-2"></i> Edit Employee
+                    </h5>
+                    <a asp-action="CreatedEmployees" class="btn btn-sm btn-light">
+                        Back
+                    </a>
+                </div>
+
+                <div class="card-body bg-light">
+                    <form asp-action="Edit" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <!-- REQUIRED HIDDEN FIELDS -->
+                        <input type="hidden" asp-for="SystemGeneratedEmployeeId" />
+                        <input type="hidden" asp-for="EmployeeId" />
+
+
+                        <div class="row g-3">
+
+                            <div class="col-md-6">
+                                <label class="form-label">System Employee ID</label>
+                                <input asp-for="SystemGeneratedEmployeeId"
+                                       class="form-control"
+                                       readonly />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="Name" class="form-label"></label>
+                                <input asp-for="Name" class="form-control" />
+                                <span asp-validation-for="Name" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="Designation" class="form-label"></label>
+                                <input asp-for="Designation" class="form-control" />
+                                <span asp-validation-for="Designation" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="ContactInformation" class="form-label">Contact Information</label>
+                                <input asp-for="ContactInformation" class="form-control" />
+                                <span asp-validation-for="ContactInformation" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="AlternateContactInformation" class="form-label">Alternate Contact Information</label>
+                                <input asp-for="AlternateContactInformation" class="form-control" />
+                                <span asp-validation-for="AlternateContactInformation" class="text-danger"></span>
+                            </div>
+
+                            <!-- FACILITY -->
+                            <div class="col-md-6">
+                                <label asp-for="FacilityId" class="form-label"></label>
+                                <select asp-for="FacilityId"
+                                        class="form-select"
+                                        asp-items="@(new SelectList(ViewBag.Facilities, "FacilityId", "FacilityName"))">
+                                    <option value="">-- Select Facility --</option>
+                                </select>
+                                <span asp-validation-for="FacilityId" class="text-danger"></span>
+                            </div>
+                            
+
+
+                            <!-- ✅ DEPARTMENT -->
+                            @* <div class="col-md-6">
+                                <label asp-for="DepartmentId" class="form-label">Department</label>
+                   
+                               <select asp-for="DepartmentId"
+                                        asp-items="@(new SelectList(ViewBag.Departments, "DepartmentId", "DepartmentName"))"
+                                        class="form-control">
+                                    <option value="">-- Select Department --</option>
+                                </select>
+                                <span asp-validation-for="DepartmentId" class="text-danger"></span>
+                            </div>                     *@                           
+                            <div class="col-md-6">
+                                <label class="form-label">Departments</label>
+                                <select asp-for="SelectedDepartmentIds"
+                                        class="form-control chosen-select"
+                                        multiple
+                                        data-placeholder="Select Departments..."
+                                        asp-items="@(new MultiSelectList(ViewBag.Departments, "DepartmentId", "DepartmentName", Model.SelectedDepartmentIds))" >
+                                </select>
+                                <span asp-validation-for="SelectedDepartmentIds" class="text-danger"></span>
+                            </div>
+
+                            <hr />
+
+                        <div class="text-end">
+                            <button type="submit" class="btn btn-primary px-5">
+                                Update
+                            </button>
+                        </div>
+
+                    </form>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    @* Standard Validation Scripts *@
+    @* 1. Chosen CSS *@
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/chosen/1.8.7/chosen.min.css" />
+    @* 2. Chosen JS *@
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chosen/1.8.7/chosen.jquery.min.js"></script>
+
+    <script type="text/javascript">
+        $(document).ready(function () {
+            // Chosen initialize karna
+            $('.chosen-select').chosen({
+                width: '100%',
+                no_results_text: "Oops, nothing found!",
+                placeholder_text_multiple: "Select Departments"
+            });
+        // 2. Sirf refresh trigger karein (Val set karne ki zaroorat nahi kyuki asp-for handle kar raha hai)
+                $('.chosen-select').trigger("chosen:updated");
+        });
+    </script>
+}

@@ -51,6 +51,92 @@ namespace VmsUi.Controllers
             }
         }
 
+        // 1. GET: Display the Edit Page
+        [HttpGet]
+        [Authorize(Roles = "Super Administrator, Facility-based Application Administrator")]
+        public async Task<IActionResult> Edit(string id)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(id)) return NotFound();
+
+                // Decrypt the ID from the URL
+                var systemGeneratedId = EncryptionUtility.Decrypt(id);
+
+                // Fetch employee from API (Ensure this method exists in your Service)
+                var employee = await _visitRequestApiService.GetEmployeeByIdAsync(systemGeneratedId);
+
+                if (employee == null) return NotFound();
+
+                // Map data to our DTO
+                var updateDto = new EmployeeUpdateDto
+                {
+                    //SystemGeneratedEmployeeId = systemGeneratedId,
+                    EmployeeId = employee.EmployeeId,
+                    Name = employee.Name,
+                    Designation = employee.Designation,
+                    ContactInformation = employee.ContactInformation,
+                    AlternateContactInformation = employee.AlternateContactInformation,
+                    FacilityId = employee.FacilityId,
+                    IsActive = employee.IsActive,
+                    //DepartmentId = employee.DepartmentId,
+                    //SelectedDepartmentIds = employee.EmployeeDepartments?.Select(d => d.DepartmentId).ToList() ?? new List<int>(),
+
+                };
+
+                // Load dropdowns for Facility/Departments
+                var userJson = HttpContext.Session.GetString(ConstVariable.userInfo);
+                if (!string.IsNullOrEmpty(userJson))
+                {
+                    var userObj = System.Text.Json.JsonSerializer.Deserialize<LoginResponse>(userJson);
+                    await PopulateFacilitiesAndDepartmentsAsync(userObj.EmployeeFacility.FacilityId);
+                }
+
+                return View(updateDto);
+            }
+            catch (Exception ex)
+            {
+                _toastNotification.AddErrorToastMessage("Error loading employee: " + ex.Message);
+                return RedirectToAction("CreatedEmployees");
+            }
+        }
+
+        // 2. POST: Save the Changes
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Super Administrator, Facility-based Application Administrator")]
+        public async Task<IActionResult> Edit(EmployeeUpdateDto dto)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                {
+                    // Re-populate dropdowns if validation fails
+                    var userJson = HttpContext.Session.GetString(ConstVariable.userInfo);
+                    var userObj = System.Text.Json.JsonSerializer.Deserialize<LoginResponse>(userJson);
+                    await PopulateFacilitiesAndDepartmentsAsync(userObj.EmployeeFacility.FacilityId);
+                    return View(dto);
+                }
+
+                // Call API to update
+                var response = await _visitRequestApiService.UpdateEmployeeAsync(dto);
+
+                if (response != null)
+                {
+                    _toastNotification.AddSuccessToastMessage("Employee updated successfully!");
+                    return RedirectToAction("CreatedEmployees");
+                }
+
+                _toastNotification.AddErrorToastMessage("Failed to update employee.");
+                return View(dto);
+            }
+            catch (Exception ex)
+            {
+                _toastNotification.AddErrorToastMessage("Update failed: " + ex.Message);
+                return View(dto);
+            }
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = "Super Administrator, Facility-based Application Administrator")]
