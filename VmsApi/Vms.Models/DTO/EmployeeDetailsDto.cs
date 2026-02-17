@@ -90,8 +90,8 @@ namespace Vms.Models.DTO
     /// </summary>
     public class EmployeeUpdateDto
     {
-        public string SystemGeneratedEmployeeId { get; set; }
-        public string SelectedDepartmentIds { get; set; }
+        public int SystemGeneratedEmployeeId { get; set; }
+        public string? EncSystemGeneratedEmployeeId { get; set; }
 
         [Required(ErrorMessage = "Employee ID is required.")]
         [WhitelistedInput]        
@@ -115,19 +115,25 @@ namespace Vms.Models.DTO
 
         [WhitelistedInput]
         [StringLength(100, ErrorMessage = "Alternate Contact Information cannot exceed 100 characters.")]
-        public string AlternateContactInformation { get; set; }
+        public string? AlternateContactInformation { get; set; }
 
         [Required(ErrorMessage = "Facility ID is required.")]
         public int FacilityId { get; set; }
 
         [StringLength(50, MinimumLength = 8, ErrorMessage = "Password must be between 8 and 50 characters.")]
-        public string Password { get; set; } // Optional for update, only hash if provided
+        public string? Password { get; set; } // Optional for update, only hash if provided
 
         public bool IsActive { get; set; }
 
         // Nested DTOs for updating assignments (will overwrite existing ones)
         public List<EmployeeDepartmentAssignmentItemDto> DepartmentAssignments { get; set; }
-        public List<int> RoleIds { get; set; } // List of Role IDs to assign
+        public List<int>? RoleIds { get; set; } // List of Role IDs to assign
+
+        // Helper property for UI Binding
+        [Required(ErrorMessage = "Please select at least one department.")]
+        public List<int> SelectedDepartmentIds { get; set; } = new List<int>();
+
+        public bool IsHod { get; set; }
     }
     public class EmployeeUpdatePasswordDto
     {

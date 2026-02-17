@@ -31,6 +31,7 @@ namespace VmsApi.Services
     // This service handles the full lifecycle and relationships for Employees.
     public interface IEmployeeManagementService
     {
+        Task<Employee> GetEmployeeDetailsByIdAsync(int systemGeneratedEmployeeId);
         Task<EmployeeDetailsDto> GetEmployeeByIdAsync(int systemGeneratedEmployeeId);
         Task<EmployeeDetailsDto> GetEmployeeByEmpIdAsync(string employeeId);
         Task<IEnumerable<EmployeeDetailsDto>> GetAllEmployeesAsync();

@@ -307,7 +307,7 @@
         // This counter ensures unique naming for MVC model binding (e.g., Visitors[0], Visitors[1])
         let currentVisitorCount = 0;
          const nameRegex = /^[A-Za-z\s]*$/;
-        const addressRegex = /^[A-Za-z0-9\s,.-/#]+$/;
+        const addressRegex = /^[A-Za-z0-9\s,.\-/#]+$/;
 
         // Handler for adding a new visitor
         $('#addVisitorBtn').on('click', function () {

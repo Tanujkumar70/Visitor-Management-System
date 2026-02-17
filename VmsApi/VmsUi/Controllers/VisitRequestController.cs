@@ -259,52 +259,68 @@ namespace VmsUi.Controllers
                 // get user role
                 var role = User.FindFirstValue(ClaimTypes.Role);
                 var userRoles = User.FindAll(ClaimTypes.Role).Select(r => r.Value).ToList();
+                var requestDetails = await _visitRequestApiService.GetVisitRequestDetailsAsync(dto.RequestId);
 
-                if (userRoles.Contains(EnumRole.HOD.GetDescription()) && userRoles.Contains(EnumRole.Facility_Admin.GetDescription()))
-                {                    
-                    switch (actionType.ToLower())
-                    {
-                        case "approve":
-                            {
-                                var res = await _visitRequestApiService.RequestApproveHod(dto);
-                                _toastNotification.AddSuccessToastMessage(res.Message);
-
-                                res = await _visitRequestApiService.RequestApproveFacilityAdmin(dto);
-                                _toastNotification.AddSuccessToastMessage(res.Message);
-                                break;
-                            }
-                        case "reject":
-                            {
-                                var res = await _visitRequestApiService.RequestRejectHod(dto);
-                                _toastNotification.AddSuccessToastMessage(res.Message);
-                                break;
-                            }
-                        case "clarify":
-                            string clarificationMessage = await _visitRequestApiService.RequestClarify(dto);
-                            _toastNotification.AddInfoToastMessage(clarificationMessage);
-                            break;
-
-                        default:
-                            _toastNotification.AddErrorToastMessage("Invalid action.");
-                            return RedirectToAction("Inbox");
-                    }
-                }
-                else
+                if (requestDetails == null)
                 {
-                    switch (actionType.ToLower())
+                    _toastNotification.AddErrorToastMessage($"Visit Request with ID {id} not found.");
+                    return RedirectToAction("Index", "Dashboard");
+                }
+                int userDepartmentId=0;
+                var userJson = HttpContext.Session.GetString(ConstVariable.userInfo);
+                if (!string.IsNullOrEmpty(userJson))
+                {
+                    var userObj = System.Text.Json.JsonSerializer.Deserialize<LoginResponse>(userJson);
+                    userDepartmentId = userObj.EmployeeDepartments.FirstOrDefault().DepartmentId;
+                }
+
+                if (requestDetails.DepartmentId == userDepartmentId)
+                {
+                    if (userRoles.Contains(EnumRole.HOD.GetDescription()) && userRoles.Contains(EnumRole.Facility_Admin.GetDescription()))
                     {
-                        case "approve":
-                            if (role == EnumRole.HOD.GetDescription())
+                        switch (actionType.ToLower())
+                        {
+                            case "approve":
+                                {
+                                    var res = await _visitRequestApiService.RequestApproveHod(dto);
+                                    _toastNotification.AddSuccessToastMessage(res.Message);
+
+                                    res = await _visitRequestApiService.RequestApproveFacilityAdmin(dto);
+                                    _toastNotification.AddSuccessToastMessage(res.Message);
+                                    break;
+                                }
+                            case "reject":
+                                {
+                                    var res = await _visitRequestApiService.RequestRejectHod(dto);
+                                    _toastNotification.AddSuccessToastMessage(res.Message);
+                                    break;
+                                }
+                            case "clarify":
+                                string clarificationMessage = await _visitRequestApiService.RequestClarify(dto);
+                                _toastNotification.AddInfoToastMessage(clarificationMessage);
+                                break;
+
+                            default:
+                                _toastNotification.AddErrorToastMessage("Invalid action.");
+                                return RedirectToAction("Inbox");
+                        }
+                    }
+                    else
+                    {
+                        switch (actionType.ToLower())
+                        {
+                            case "approve":
+                                if (userRoles.Contains(EnumRole.Facility_Admin.GetDescription()))
+                            {
+                                var res = await _visitRequestApiService.RequestApproveFacilityAdmin(dto);                                
+                                _toastNotification.AddSuccessToastMessage(res.Message);
+                            }
+                            else if (userRoles.Contains(EnumRole.HOD.GetDescription()))
                             {
                                 var res = await _visitRequestApiService.RequestApproveHod(dto);
                                 _toastNotification.AddSuccessToastMessage(res.Message);
                             }
-                            else if (role == EnumRole.Facility_Admin.GetDescription())
-                            {
-                                var res = await _visitRequestApiService.RequestApproveFacilityAdmin(dto);
-                                _toastNotification.AddSuccessToastMessage(res.Message);
-                            }
-                            else if (role == EnumRole.Security_Desk1.GetDescription())
+                            else if (userRoles.Contains(EnumRole.Security_Desk1.GetDescription()))
                             {
                                 var photoPath = HttpContext.Session.GetString($"VisitorPhotoPath_{visitorId}");
                                 if (!string.IsNullOrEmpty(photoPath))
@@ -316,7 +332,84 @@ namespace VmsUi.Controllers
                                 _toastNotification.AddSuccessToastMessage(res.Message);
 
                             }
-                            else if (role == EnumRole.Security_Desk2.GetDescription())
+                            else if (userRoles.Contains(EnumRole.Security_Desk2.GetDescription()))
+                            {
+                                var res = await _visitRequestApiService.RequestApproveSecurityDesk2(dto);
+                                _toastNotification.AddSuccessToastMessage(res.Message);
+                            }
+                            else
+                            {
+                                _toastNotification.AddErrorToastMessage("Role not authorized to approve.");
+                            }
+                            break;
+
+                            case "reject":
+                                if (userRoles.Contains(EnumRole.Facility_Admin.GetDescription()))
+                                {
+                                    var res = await _visitRequestApiService.RequestRejectFacilityAdmin(dto);
+                                    _toastNotification.AddSuccessToastMessage(res.Message);
+                                }
+                                else if (userRoles.Contains(EnumRole.HOD.GetDescription()))
+                                {
+                                    var res = await _visitRequestApiService.RequestRejectHod(dto);
+                                    _toastNotification.AddSuccessToastMessage(res.Message);
+                                }
+                                else if (userRoles.Contains(EnumRole.Security_Desk1.GetDescription()))
+                                {
+                                    var res = await _visitRequestApiService.RequestRejectSecurityDesk1(dto);
+                                    _toastNotification.AddSuccessToastMessage(res.Message);
+                                }
+                                else if (userRoles.Contains(EnumRole.Security_Desk2.GetDescription()))
+                                {
+                                    var res = await _visitRequestApiService.RequestRejectSecurityDesk2(dto);
+                                    _toastNotification.AddSuccessToastMessage(res.Message);
+                                }
+                                else
+                                {
+                                    _toastNotification.AddErrorToastMessage("Role not authorized to reject.");
+                                }
+                                break;
+
+                            case "clarify":
+                                string clarificationMessage = await _visitRequestApiService.RequestClarify(dto);
+                                _toastNotification.AddInfoToastMessage(clarificationMessage);
+                                break;
+
+                            default:
+                                _toastNotification.AddErrorToastMessage("Invalid action.");
+                                return RedirectToAction("Inbox");
+                        }
+
+                    }
+                }               
+                else
+                {
+                    switch (actionType.ToLower())
+                    {
+                        case "approve":
+                            if (userRoles.Contains(EnumRole.Facility_Admin.GetDescription()))
+                            {
+                                var res = await _visitRequestApiService.RequestApproveFacilityAdmin(dto);                                
+                                _toastNotification.AddSuccessToastMessage(res.Message);
+                            }
+                            else if (userRoles.Contains(EnumRole.HOD.GetDescription()))
+                            {
+                                var res = await _visitRequestApiService.RequestApproveHod(dto);
+                                _toastNotification.AddSuccessToastMessage(res.Message);
+                            }
+                            else if (userRoles.Contains(EnumRole.Security_Desk1.GetDescription()))
+                            {
+                                var photoPath = HttpContext.Session.GetString($"VisitorPhotoPath_{visitorId}");
+                                if (!string.IsNullOrEmpty(photoPath))
+                                {
+                                    dto.VisitorPhotoUrl = photoPath;
+                                    dto.VisitorId = visitorId;
+                                }
+                                var res = await _visitRequestApiService.RequestApproveSecurityDesk1(dto);
+                                _toastNotification.AddSuccessToastMessage(res.Message);
+
+                            }
+                            else if (userRoles.Contains(EnumRole.Security_Desk2.GetDescription()))
                             {
                                 var res = await _visitRequestApiService.RequestApproveSecurityDesk2(dto);
                                 _toastNotification.AddSuccessToastMessage(res.Message);
@@ -328,22 +421,22 @@ namespace VmsUi.Controllers
                             break;
 
                         case "reject":
-                            if (role == EnumRole.HOD.GetDescription())
+                            if (userRoles.Contains(EnumRole.Facility_Admin.GetDescription()))
+                            {
+                                var res = await _visitRequestApiService.RequestRejectFacilityAdmin(dto);
+                                _toastNotification.AddSuccessToastMessage(res.Message);                                
+                            }
+                            else if (userRoles.Contains(EnumRole.HOD.GetDescription()))
                             {
                                 var res = await _visitRequestApiService.RequestRejectHod(dto);
                                 _toastNotification.AddSuccessToastMessage(res.Message);
                             }
-                            else if (role == EnumRole.Facility_Admin.GetDescription())
-                            {
-                                var res = await _visitRequestApiService.RequestRejectFacilityAdmin(dto);
-                                _toastNotification.AddSuccessToastMessage(res.Message);
-                            }
-                            else if (role == EnumRole.Security_Desk1.GetDescription())
+                            else if (userRoles.Contains(EnumRole.Security_Desk1.GetDescription()))
                             {
                                 var res = await _visitRequestApiService.RequestRejectSecurityDesk1(dto);
                                 _toastNotification.AddSuccessToastMessage(res.Message);
                             }
-                            else if (role == EnumRole.Security_Desk2.GetDescription())
+                            else if (userRoles.Contains(EnumRole.Security_Desk2.GetDescription()))
                             {
                                 var res = await _visitRequestApiService.RequestRejectSecurityDesk2(dto);
                                 _toastNotification.AddSuccessToastMessage(res.Message);

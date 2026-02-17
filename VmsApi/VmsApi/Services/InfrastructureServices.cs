@@ -400,6 +400,14 @@ namespace VmsApi.Services
             return MapEmployeeToDto(employee);
         }
 
+        public async Task<Employee> GetEmployeeDetailsByIdAsync(int systemGeneratedEmployeeId)
+        {
+            var employee = await _employeeRepository.GetEmployeeByIdAsync(systemGeneratedEmployeeId);
+            if (employee == null) return null;
+
+            return employee;
+        }
+
         public async Task<EmployeeDetailsDto> GetEmployeeByEmpIdAsync(string employeeId)
         {
             var employee = await _employeeRepository.GetEmployeeByEmpIdAsync(employeeId);

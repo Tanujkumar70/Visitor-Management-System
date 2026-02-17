@@ -60,18 +60,18 @@ namespace VmsUi.Controllers
             {
                 if (string.IsNullOrEmpty(id)) return NotFound();
 
-                // Decrypt the ID from the URL
+                // Decrypt the ID from the URL 
                 var systemGeneratedId = EncryptionUtility.Decrypt(id);
 
-                // Fetch employee from API (Ensure this method exists in your Service)
+                // Fetch employee from API (Ensure this method exists in your Service)  
                 var employee = await _visitRequestApiService.GetEmployeeByIdAsync(systemGeneratedId);
-
+                
                 if (employee == null) return NotFound();
 
                 // Map data to our DTO
                 var updateDto = new EmployeeUpdateDto
                 {
-                    //SystemGeneratedEmployeeId = systemGeneratedId,
+                    SystemGeneratedEmployeeId = employee.SystemGeneratedEmployeeId,
                     EmployeeId = employee.EmployeeId,
                     Name = employee.Name,
                     Designation = employee.Designation,
@@ -79,8 +79,11 @@ namespace VmsUi.Controllers
                     AlternateContactInformation = employee.AlternateContactInformation,
                     FacilityId = employee.FacilityId,
                     IsActive = employee.IsActive,
-                    //DepartmentId = employee.DepartmentId,
-                    //SelectedDepartmentIds = employee.EmployeeDepartments?.Select(d => d.DepartmentId).ToList() ?? new List<int>(),
+                    SelectedDepartmentIds = employee.EmployeeDepartments
+                                        .Select(d => d.DepartmentId)
+                                        .ToList(),
+                    IsHod = employee.EmployeeDepartments != null && employee.EmployeeDepartments.Any(ed => ed.IsHod),
+                    EncSystemGeneratedEmployeeId = EncryptionUtility.Encrypt(employee.SystemGeneratedEmployeeId.ToString())
 
                 };
 
@@ -101,7 +104,6 @@ namespace VmsUi.Controllers
             }
         }
 
-        // 2. POST: Save the Changes
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = "Super Administrator, Facility-based Application Administrator")]
@@ -109,14 +111,48 @@ namespace VmsUi.Controllers
         {
             try
             {
-                if (!ModelState.IsValid)
+                // 1. Decrypt values first
+                if (!string.IsNullOrEmpty(dto.EncSystemGeneratedEmployeeId))
                 {
+                    var res = EncryptionUtility.Decrypt(dto.EncSystemGeneratedEmployeeId);
+
+                    dto.SystemGeneratedEmployeeId = int.Parse(EncryptionUtility.Decrypt(dto.EncSystemGeneratedEmployeeId));
+                }
+
+                /* REQUIREMENT LOGIC: 
+                   If the 'IsHod' checkbox is checked in the UI, we must ensure every 
+                   department in the SelectedDepartmentIds list is marked as IsHod = true.
+                */
+                if (dto.SelectedDepartmentIds != null && dto.SelectedDepartmentIds.Any())
+                {
+                    dto.DepartmentAssignments = dto.SelectedDepartmentIds.Select(deptId => new EmployeeDepartmentAssignmentItemDto
+                    {
+                        DepartmentId = deptId,
+                        IsHod = dto.IsHod // Apply the top-level UI flag to all selected departments
+                    }).ToList();
+                }
+                var tempIds = dto.SelectedDepartmentIds;
+                ModelState.Clear();
+                // Re-apply the specific error if it existed
+                if (tempIds == null || !tempIds.Any())
+                {
+                    ModelState.AddModelError("SelectedDepartmentIds", "At least one department assignment is required.");
+                }
+
+                if (!TryValidateModel(dto) || !ModelState.IsValid)
+                {
+                    _toastNotification.AddWarningToastMessage("Required fields are missing or invalid.");
                     // Re-populate dropdowns if validation fails
                     var userJson = HttpContext.Session.GetString(ConstVariable.userInfo);
-                    var userObj = System.Text.Json.JsonSerializer.Deserialize<LoginResponse>(userJson);
-                    await PopulateFacilitiesAndDepartmentsAsync(userObj.EmployeeFacility.FacilityId);
+                    if (!string.IsNullOrEmpty(userJson))
+                    {
+                        var userObj = System.Text.Json.JsonSerializer.Deserialize<LoginResponse>(userJson);
+                        await PopulateFacilitiesAndDepartmentsAsync(userObj.EmployeeFacility.FacilityId);
+                    }
                     return View(dto);
                 }
+
+
 
                 // Call API to update
                 var response = await _visitRequestApiService.UpdateEmployeeAsync(dto);
@@ -130,12 +166,12 @@ namespace VmsUi.Controllers
                 _toastNotification.AddErrorToastMessage("Failed to update employee.");
                 return View(dto);
             }
-            catch (Exception ex)
-            {
-                _toastNotification.AddErrorToastMessage("Update failed: " + ex.Message);
-                return View(dto);
-            }
-        }
+            catch (ApiException)
+            {               
+                _toastNotification.AddErrorToastMessage("Update failed. Please try again.");
+                return RedirectToAction("Index", "Dashboard");
+            }           
+        }        
 
         [HttpPost]
         [ValidateAntiForgeryToken]

@@ -355,11 +355,11 @@ namespace VmsUi.Services
             AddAuthorizationHeader(); 
             return await GetAsync<List<EmployeeDetailsDto>>("Employees/createdbyme");
         }
-        public async Task<EmployeeDetailsDto> GetEmployeeByIdAsync(string id)
+        public async Task<Employee> GetEmployeeByIdAsync(string id)
         {
             AddAuthorizationHeader();
             // This calls the GET endpoint to fetch a single employee's data
-            return await GetAsync<EmployeeDetailsDto>($"Employees/{id}");
+            return await GetAsync<Employee>($"Employees/{id}");
         }
         public async Task<EmployeeUpdateDto> UpdateEmployeeAsync(EmployeeUpdateDto dto)
         {
@@ -369,10 +369,8 @@ namespace VmsUi.Services
                 Encoding.UTF8,
                 "application/json"
             );
-
-            // This calls the PUT endpoint to save changes
-            // Note: Ensure your API endpoint path matches "Employees"
-            return await PutAsync<EmployeeUpdateDto>("Employees", jsonContent);
+           
+            return await PutAsync<EmployeeUpdateDto>($"Employees/{dto.SystemGeneratedEmployeeId}", jsonContent);
         }
 
 

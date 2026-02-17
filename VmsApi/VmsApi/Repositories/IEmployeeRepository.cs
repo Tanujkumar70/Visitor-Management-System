@@ -722,8 +722,7 @@ namespace VmsApi.Repositories
                         DESIGNATION = :Designation,
                         CONTACTINFORMATION = :ContactInformation,
                         ALTERNATECONTACTINFORMATION = :AlternateContactInformation,
-                        FACILITYID = :FacilityId,
-                        PASSWORDHASH = :PasswordHash,
+                        FACILITYID = :FacilityId,                        
                         ISACTIVE = :IsActive
                     WHERE
                         SYSTEMGENERATEDEMPLOYEEID = :SystemGeneratedEmployeeId";
@@ -747,16 +746,16 @@ namespace VmsApi.Repositories
                 }
 
                 // Update UserRole records (delete all then re-insert)
-                var deleteRolesSql = "DELETE FROM USERROLE WHERE EMPLOYEEID = :SystemGeneratedEmployeeId";
-                await connection.ExecuteAsync(deleteRolesSql, new { SystemGeneratedEmployeeId = employee.SystemGeneratedEmployeeId }, transaction: transaction);
-                if (employee.UserRoles != null)
-                {
-                    foreach (var userRole in employee.UserRoles)
-                    {
-                        userRole.EmployeeId = employee.SystemGeneratedEmployeeId;
-                        await AddUserRoleAsync(userRole, transaction);
-                    }
-                }
+                //var deleteRolesSql = "DELETE FROM USERROLE WHERE EMPLOYEEID = :SystemGeneratedEmployeeId";
+                //await connection.ExecuteAsync(deleteRolesSql, new { SystemGeneratedEmployeeId = employee.SystemGeneratedEmployeeId }, transaction: transaction);
+                //if (employee.UserRoles != null)
+                //{
+                //    foreach (var userRole in employee.UserRoles)
+                //    {
+                //        userRole.EmployeeId = employee.SystemGeneratedEmployeeId;
+                //        await AddUserRoleAsync(userRole, transaction);
+                //    }
+                //}
 
             }
             finally

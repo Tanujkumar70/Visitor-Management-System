@@ -48,7 +48,7 @@ namespace VmsApi.Controllers
         {
             try
             {
-                var employee = await _employeeManagementService.GetEmployeeByIdAsync(id);
+                var employee = await _employeeManagementService.GetEmployeeDetailsByIdAsync(id);
                 if (employee == null)
                 {
                     return NotFound($"Employee with ID {id} not found.");                    
