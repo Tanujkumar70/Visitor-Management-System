@@ -160,8 +160,8 @@
             <tr>
                 <th>Time of Visit</th>
                 <td>@(Model.TimeOfVisitStart?.ToString("HH:mm") ?? "—")</td>
-                <th>Remarks</th>
-                <td><span class="truncate">@Model.Remarks</span></td>
+                <th>Place of Visit</th>
+                <td>@Model.PlaceOfVisit</td>               
             </tr>
             @if (Model.TargetFacility != null)
             {
@@ -172,6 +172,10 @@
                     <td>@Model.TargetFacility.FacilityAddress</td>
                 </tr>
             }
+            <tr>
+                <th>Remarks</th>
+                <td colspan="3"><span class="truncate">@Model.Remarks</span></td>
+            </tr>
         </table>
     </div>
 

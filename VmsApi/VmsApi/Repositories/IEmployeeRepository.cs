@@ -1131,7 +1131,7 @@ namespace VmsApi.Repositories
         public async Task<IEnumerable<Employee>> GetCreatedEmployeesAsync(int currentEmployeeId)
         {
             var sql = @"
-        SELECT EMPLOYEE.*
+        SELECT DISTINCT EMPLOYEE.*
         FROM EMPLOYEE JOIN
         USERROLE ON USERROLE.EMPLOYEEID=EMPLOYEE.SYSTEMGENERATEDEMPLOYEEID
         WHERE EMPLOYEE.FACILITYID = (
