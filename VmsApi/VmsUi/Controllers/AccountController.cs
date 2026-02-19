@@ -220,9 +220,9 @@ namespace VmsUi.Controllers
 
                 return RedirectToAction("Index", "Account");
             }
-            catch (ApiException)
+            catch (ApiException ex)
             {
-                _toastNotification.AddErrorToastMessage("Failed to load visit request details. Please try again.");
+                _toastNotification.AddErrorToastMessage("Failed to load visit request details. Please try again. " +ex.Message);
                 return RedirectToAction("Index", "Dashboard");
             }
 

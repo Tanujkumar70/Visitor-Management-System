@@ -242,7 +242,7 @@ namespace VmsApi.Controllers
         }
         
         [HttpPut("{employeeId}/updatepassword")]
-        [Authorize(Policy = "CanManageFacilityData")]
+        //[Authorize(Policy = "CanManageFacilityData")]
         [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]

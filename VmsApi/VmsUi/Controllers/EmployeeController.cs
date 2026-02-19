@@ -166,9 +166,9 @@ namespace VmsUi.Controllers
                 _toastNotification.AddErrorToastMessage("Failed to update employee.");
                 return View(dto);
             }
-            catch (ApiException)
+            catch (ApiException ex)
             {               
-                _toastNotification.AddErrorToastMessage("Update failed. Please try again.");
+                _toastNotification.AddErrorToastMessage("Update failed. Please try again." + ex.Message);
                 return RedirectToAction("Index", "Dashboard");
             }           
         }        
