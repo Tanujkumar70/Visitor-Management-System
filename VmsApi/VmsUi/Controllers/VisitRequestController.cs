@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NToastNotify;
 using System.IO;
+using System.Linq;
 using System.Security.Claims;
 using System.Web;
 using Vms.Enum;
@@ -266,15 +267,20 @@ namespace VmsUi.Controllers
                     _toastNotification.AddErrorToastMessage($"Visit Request with ID {id} not found.");
                     return RedirectToAction("Index", "Dashboard");
                 }
-                int userDepartmentId=0;
+                //int userDepartmentId=0;
+                var userDepartmentId = new List<int>();
                 var userJson = HttpContext.Session.GetString(ConstVariable.userInfo);
                 if (!string.IsNullOrEmpty(userJson))
                 {
                     var userObj = System.Text.Json.JsonSerializer.Deserialize<LoginResponse>(userJson);
-                    userDepartmentId = userObj.EmployeeDepartments.FirstOrDefault().DepartmentId;
+                    //userDepartmentId = userObj.EmployeeDepartments.FirstOrDefault().DepartmentId;
+                    userDepartmentId = userObj.EmployeeDepartments?
+                .Where(x => x.IsHod == true)
+                .Select(x => x.DepartmentId)
+                .ToList();
                 }
 
-                if (requestDetails.DepartmentId == userDepartmentId)
+                if (userDepartmentId != null && userDepartmentId.Contains(requestDetails.DepartmentId))
                 {
                     if (userRoles.Contains(EnumRole.HOD.GetDescription()) && userRoles.Contains(EnumRole.Facility_Admin.GetDescription()))
                     {

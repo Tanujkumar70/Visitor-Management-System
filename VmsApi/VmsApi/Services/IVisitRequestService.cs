@@ -1150,14 +1150,47 @@ namespace VmsApi.Services
                     throw new UnauthorizedAccessException("Employee is not a valid HOD or department not found.");
                 }
             }
-            var deparmentid = hod.EmployeeDepartments.FirstOrDefault(x => x.IsHod == true).DepartmentId;
-            if (deparmentid == null)
+            //var deparmentid = hod.EmployeeDepartments.FirstOrDefault(x => x.IsHod == true).DepartmentId;
+            //if (deparmentid == null)
+            //{
+            //    throw new ApplicationException("Employee is not found.");
+            //}
+
+            // 2. Extract all Department IDs where this employee is specifically an HOD
+            var hodDepartmentIds = hod.EmployeeDepartments?
+                .Where(x => x.IsHod == true)
+                .Select(x => x.DepartmentId)
+                .ToList();
+            if (hodDepartmentIds == null)
             {
                 throw new ApplicationException("Employee is not found.");
             }
+
+            var allRequests = new List<VisitRequest>();
+
+            // 3. Loop through each Department ID and aggregate the requests
+            // This keeps your existing repository method call intact
+            foreach (var deptId in hodDepartmentIds)
+            {
+                var deptRequests = await _visitRequestRepository.GetVisitRequestsByStatusAndDepartmentAsync(EnumVisitRequestStatus.Pending_HOD_Approval.GetDescription(), deptId);
+
+                if (deptRequests != null && deptRequests.Any())
+                {
+                    allRequests.AddRange(deptRequests);
+                }
+            }
+
+            // 4. Map the aggregated list to DTOs
+            // GroupBy is used as a safety measure to ensure no duplicate requests 
+            // appear if a request is somehow linked to multiple departments
+            var distinctRequests = allRequests
+                .GroupBy(x => x.RequestId)
+                .Select(g => g.First())
+                .ToList();
+
             //var requests = await _visitRequestRepository.GetVisitRequestsByStatusAndDepartmentAsync(EnumVisitRequestStatus.Pending_HOD_Approval.GetDescription(), deparmentid, hod.FacilityId);
-            var requests = await _visitRequestRepository.GetVisitRequestsByStatusAndDepartmentAsync(EnumVisitRequestStatus.Pending_HOD_Approval.GetDescription(), deparmentid);
-            return MapToVisitRequestSummaryDto(requests);
+            //var requests = await _visitRequestRepository.GetVisitRequestsByStatusAndDepartmentAsync(EnumVisitRequestStatus.Pending_HOD_Approval.GetDescription(), deparmentid);
+            return MapToVisitRequestSummaryDto(distinctRequests);
         }
 
         public async Task<IEnumerable<VisitRequestSummaryDto>> GetPendingRequestsForFacilityAdminDashboardAsync(int facilityAdminEmployeeSystemGeneratedId)
