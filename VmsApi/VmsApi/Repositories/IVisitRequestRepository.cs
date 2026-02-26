@@ -889,7 +889,12 @@ namespace VmsApi.Repositories
                 WHERE vr.APPLICATIONDATE BETWEEN :FromDate AND :ToDate";
 
             // Step 4: Role-based filters using EnumRole
-            if (roles.Contains(EnumRole.HOD.GetDescription()))
+
+            if ((roles.Contains(EnumRole.Facility_Admin.GetDescription()) || roles.Contains(EnumRole.Facility_based_Application_Administrator.GetDescription())) && facilityId.HasValue)
+            {
+                sql += " AND tf.FACILITYID = :FacilityId";
+            }
+            else if(roles.Contains(EnumRole.HOD.GetDescription()))
             {
                 sql += " AND ah.approveremployeeid = :CurrentEmployeeId";
             }
@@ -900,12 +905,7 @@ namespace VmsApi.Repositories
             else if (roles.Contains(EnumRole.Security_Desk2.GetDescription()))
             {
                 sql += " AND ah.approveremployeeid = :CurrentEmployeeId";
-            }
-            else if ((roles.Contains(EnumRole.Facility_Admin.GetDescription()) ||  roles.Contains(EnumRole.Facility_based_Application_Administrator.GetDescription()))  && facilityId.HasValue)
-            {
-                sql += " AND tf.FACILITYID = :FacilityId";
-            }
-
+            }            
             else
             {
                 sql += " AND vr.REQUESTINGEMPLOYEEID = :CurrentEmployeeId"; // default → only own requests
